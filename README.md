@@ -70,6 +70,10 @@ as well as from the root. The build is one page, one stylesheet and three script
 cached for ever; `index.html` should be served with a short or no cache so a new build is
 picked up. `npm run preview` serves the built files locally to check them first.
 
+For GitHub Pages there is a workflow in `.github/workflows/pages.yml` that builds and
+publishes `dist/` on every push to `main`. It needs one setting in the repository first:
+Settings > Pages > Source: "GitHub Actions".
+
 Players' progress (lifetime record, options, the run in progress) lives in their browser's
 IndexedDB for the address the game is served from. Moving the game to a different address
 starts everybody from nothing unless they export a backup first and import it at the new
