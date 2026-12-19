@@ -1,5 +1,6 @@
 import { ACHIEVEMENTS } from './achievements';
 import { NARRATOR_LINES, type NarratorMoment } from './narratorLines';
+import { THEMES } from './themes';
 
 /**
  * The lines BARKER has a recording for, or could have: the three announcements
@@ -12,7 +13,7 @@ import { NARRATOR_LINES, type NarratorMoment } from './narratorLines';
  */
 
 export interface VoiceLine {
-  /** The narrator's own key for the line, as carried by NarratorSpoke: `ach:<id>#<n>` or `<moment>#<n>`. */
+  /** The narrator's own key for the line, as carried by NarratorSpoke: `ach:<id>#<n>` `<moment>#<n>`, or `<moment>#<n>@<depth>` for a line that says the floor number. */
   key: string;
   /** Where the recording lives under public/voice/. The name changes when the words do. */
   file: string;
@@ -61,11 +62,6 @@ export const VOICED_MOMENTS: readonly NarratorMoment[] = [
   'sponsorSigned',
 ];
 
-/** A recording can stand in for a line only if the crawler's name is the one thing it leaves out. */
-function recordable(template: string): boolean {
-  return [...template.matchAll(/\{(\w+)\}/g)].every((m) => m[1] === 'crawler');
-}
-
 export function voiceLines(): VoiceLine[] {
   return [...achievementLines(), ...commentaryLines()];
 }
@@ -82,13 +78,55 @@ function nameless(template: string): string {
     .replace(/\{crawler\}/g, 'the crawler');
 }
 
-/** Keyed as the narrator keys them: by moment and by place in the whole library. The file name leaves the place out, so adding a line renames nothing. */
+/** The floors a moment can happen on, for lines that say the number. The run is five floors and ends on the fifth. */
+const DEPTHS: Partial<Record<NarratorMoment, readonly number[]>> = {
+  runComplete: [5],
+  intermission: [1, 2, 3, 4],
+};
+
+function blanksOf(template: string): string[] {
+  return [...new Set([...template.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!))].filter((b) => b !== 'crawler');
+}
+
+/** The key a recording is found by: the narrator's key for the line, and the floor number if the line says it. */
+export function voiceKey(line: string, depth?: number): string {
+  return depth === undefined ? line : `${line}@${depth}`;
+}
+
+/**
+ * Keyed as the narrator keys them: by moment and by place in the whole library. The file name
+ * leaves the place out, so adding a line renames nothing.
+ *
+ * A line that names the floor's number has a recording for each floor it can be said on. A
+ * floor-entry line written for one theme has that theme's name in it and nothing to choose.
+ * Entry lines that would need every theme, or every theme on every floor, stay text.
+ */
 function commentaryLines(): VoiceLine[] {
   const out: VoiceLine[] = [];
   NARRATOR_LINES.forEach((line, n) => {
-    if (!VOICED_MOMENTS.includes(line.moment) || !recordable(line.text)) return;
-    const text = spokenText(nameless(line.text));
-    out.push({ key: `${line.moment}#${n}`, file: `say/${line.moment}-${hashText(text)}.mp3`, text });
+    const blanks = blanksOf(line.text);
+    const base = `${line.moment}#${n}`;
+    const add = (template: string, key: string, stem: string) => {
+      const text = spokenText(nameless(template));
+      out.push({ key, file: `say/${stem}-${hashText(text)}.mp3`, text });
+    };
+    if (line.moment === 'floorEnter') {
+      const theme = THEMES.find((t) => line.tags.includes(t.id));
+      if (!theme || !blanks.every((b) => b === 'theme' || b === 'depth')) return;
+      const named = line.text.replace(/\{theme\}/g, theme.name);
+      if (!blanks.includes('depth')) return add(named, base, `floorEnter-${theme.id}`);
+      for (let d = theme.minDepth; d <= theme.maxDepth; d++) {
+        add(named.replace(/\{depth\}/g, String(d)), voiceKey(base, d), `floorEnter-${theme.id}-${d}`);
+      }
+      return;
+    }
+    if (!VOICED_MOMENTS.includes(line.moment)) return;
+    if (blanks.length === 0) return add(line.text, base, line.moment);
+    if (blanks.length === 1 && blanks[0] === 'depth') {
+      for (const d of DEPTHS[line.moment] ?? [1, 2, 3, 4, 5]) {
+        add(line.text.replace(/\{depth\}/g, String(d)), voiceKey(base, d), `${line.moment}-${d}`);
+      }
+    }
   });
   return out;
 }

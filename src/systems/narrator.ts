@@ -530,7 +530,9 @@ export function attachNarrator(game: Game, opts: NarratorOptions = {}): () => vo
   const speak = (req: Request): boolean => {
     const line = chooseLine(game.state, req);
     if (!line) return false;
-    game.events.emit({ type: 'NarratorSpoke', text: line.text, major: req.priority === 3, moment: req.moment, line: line.key });
+    // The floor the line was about goes too: a recording of a line that says the number is one per floor.
+    const depth = typeof req.vars.depth === 'number' ? req.vars.depth : undefined;
+    game.events.emit({ type: 'NarratorSpoke', text: line.text, major: req.priority === 3, moment: req.moment, line: line.key, depth });
     return true;
   };
 

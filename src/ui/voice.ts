@@ -1,5 +1,6 @@
 import { effect, signal } from '@preact/signals';
 import type { Game } from '../core/game';
+import { voiceKey } from '../content/voiceLines';
 import { settings } from './settings';
 import { banners } from './signals';
 
@@ -116,12 +117,13 @@ export function attachVoice(game: Game, opts: { load?: () => Promise<VoiceManife
     }
     if (e.type !== 'NarratorSpoke' || !e.line) return;
     const key = e.line;
+    const onFloor = e.depth === undefined ? undefined : voiceKey(key, e.depth);
     const text = e.text;
     void loaded.then(() => {
       const s = settings.peek();
       // The recordings say what was written, so a player who asked for bleeps gets the text only.
       if (!s.voice || s.bleep) return;
-      const file = manifest?.clips[key];
+      const file = (onFloor && manifest?.clips[onFloor]) || manifest?.clips[key];
       if (!file) return;
       queue.push({ url: VOICE_DIR + file, text });
       while (queue.length > QUEUE_MAX) queue.shift();

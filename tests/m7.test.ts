@@ -9,7 +9,8 @@ import { leaderOf } from '../src/core/types';
 import { depthScale } from '../src/sim/actors';
 import { bossDef } from '../src/content/bosses';
 import { KITS } from '../src/content/kits';
-import { hashText, spokenText, VOICED_MOMENTS, voiceLines } from '../src/content/voiceLines';
+import { THEMES } from '../src/content/themes';
+import { hashText, spokenText, VOICED_MOMENTS, voiceKey, voiceLines } from '../src/content/voiceLines';
 import { BOSS_AGGRO_MAX, HOUSE_MEND } from '../src/sim/bosses';
 import { streetAggro } from '../src/sim/themeRules';
 import { emptyProfile } from '../src/systems/profile';
@@ -415,7 +416,7 @@ describe("BARKER's voice", () => {
     for (const l of lines) {
       expect(l.text, l.key).not.toMatch(/[{}]/);
       expect(l.text.length, l.key).toBeGreaterThan(20);
-      expect(l.file, l.key).toMatch(/^(ach\/[a-z0-9_]+-[012]|say\/[a-zA-Z]+)-[0-9a-f]{8}\.mp3$/);
+      expect(l.file, l.key).toMatch(/^(ach\/[a-z0-9_]+-[012]|say\/[a-zA-Z]+(-[a-z]+)?(-[1-5])?)-[0-9a-f]{8}\.mp3$/);
     }
     expect(spokenText('You ended a life, {crawler}. Well done.')).toBe('You ended a life, crawler. Well done.');
     expect(spokenText('Nice. {crawler} is learning.')).toBe('Nice. Crawler is learning.');
@@ -424,18 +425,39 @@ describe("BARKER's voice", () => {
     expect(hashText('one thing')).toBe(hashText('one thing'));
   });
 
-  it('voices the big moments of a run, and only lines that name nothing but the crawler', () => {
+  it('voices the big moments of a run, and only lines a recording can say whole', () => {
     const said = voiceLines().filter((l) => !l.key.startsWith('ach:'));
-    expect(said.length).toBeGreaterThan(100);
+    expect(said.length).toBeGreaterThan(150);
     for (const l of said) {
-      const [moment, n] = l.key.split('#');
+      const [moment, rest] = l.key.split('#');
+      const [n, depth] = rest!.split('@');
       const line = NARRATOR_LINES[Number(n)]!;
       // The key is the narrator's own, so the recording found is the one for the line he picked.
       expect(line.moment, l.key).toBe(moment);
-      expect(VOICED_MOMENTS, l.key).toContain(line.moment);
-      expect(line.text.replace(/\{crawler\}/g, ''), l.key).not.toMatch(/[{}]/);
       expect(l.file.startsWith(`say/${moment}-`), l.key).toBe(true);
+      // A line that says the floor number has a recording per floor, and says that floor's number.
+      expect(line.text.includes('{depth}'), l.key).toBe(depth !== undefined);
+      if (depth !== undefined) expect(l.text, l.key).toContain(depth);
+      if (moment === 'floorEnter') {
+        // Arrival lines are voiced only where they were written for one theme, whose name they say.
+        const theme = THEMES.find((t) => line.tags.includes(t.id))!;
+        expect(theme, l.key).toBeDefined();
+        expect(l.text, l.key).toContain(theme.name);
+        if (depth !== undefined) {
+          expect(Number(depth)).toBeGreaterThanOrEqual(theme.minDepth);
+          expect(Number(depth)).toBeLessThanOrEqual(theme.maxDepth);
+        }
+      } else {
+        expect(VOICED_MOMENTS, l.key).toContain(line.moment);
+        expect(line.text.replace(/\{(crawler|depth)\}/g, ''), l.key).not.toMatch(/[{}]/);
+      }
     }
+    // Every theme has voiced arrivals; the run ends on floor five, and there is no intermission after it.
+    for (const t of THEMES) expect(said.some((l) => l.file.startsWith(`say/floorEnter-${t.id}-`)), t.id).toBe(true);
+    expect(said.filter((l) => l.key.startsWith('runComplete#') && l.key.includes('@')).every((l) => l.key.endsWith('@5'))).toBe(true);
+    expect(said.some((l) => l.key.startsWith('intermission#') && l.key.endsWith('@5'))).toBe(false);
+    expect(voiceKey('floorEnter#7', 3)).toBe('floorEnter#7@3');
+    expect(voiceKey('floorEnter#7')).toBe('floorEnter#7');
     // Chatter stays text: it comes too often, and most of it names an enemy or an item.
     for (const quiet of ['kill', 'miss', 'idle', 'itemFound', 'lowHp']) expect(VOICED_MOMENTS).not.toContain(quiet);
     // Spoken about, the crawler is "the crawler"; spoken to, just "crawler".
@@ -478,6 +500,35 @@ describe("BARKER's voice", () => {
     await settle();
     expect(speaking.value).toBeNull();
     stop();
+  });
+
+  it('finds the recording for the floor a line was said on', async () => {
+    settings.value = defaultSettings();
+    const game = Game.newRun('voice-floor');
+    const player = fakePlayer();
+    const clips = { 'floorEnter#9@3': 'say/three.mp3', 'floorEnter#9@4': 'say/four.mp3', 'floorEnter#10': 'say/plain.mp3' };
+    const stop = attachVoice(game, { player, load: async () => ({ clips }) });
+    await settle();
+    const say = (line: string, depth?: number) =>
+      game.events.emit({ type: 'NarratorSpoke', text: line, major: true, moment: 'floorEnter', line, depth });
+    say('floorEnter#9', 4);
+    await settle();
+    player.end();
+    say('floorEnter#9', 2); // no recording for that floor: text only
+    say('floorEnter#10', 2); // says no number, so one recording does for every floor
+    await settle();
+    expect(player.played.map((p) => p.url)).toEqual(['voice/say/four.mp3', 'voice/say/plain.mp3']);
+    player.end();
+    stop();
+    // The narrator says which floor a line was about, so the right one is found.
+    const real = Game.newRun('voice-floor-2');
+    const heard: Array<number | undefined> = [];
+    real.events.on('NarratorSpoke', (e) => heard.push(e.depth));
+    attachNarrator(real);
+    real.dispatch({ type: 'DevSetClock', remainingMs: 181_000 });
+    for (let i = 0; i < 60 && heard.length === 0; i++) real.tick(50);
+    expect(heard.length).toBeGreaterThan(0);
+    expect(heard[0]).toBe(1);
   });
 
   it('reads them one after another, says nothing without a recording, and shuts up when told', async () => {

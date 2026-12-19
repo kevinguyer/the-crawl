@@ -203,7 +203,7 @@ export type GameEvent =
   | { type: 'ActionRefused'; reason: string }
   /** `major` lines also go up as a banner. `moment` says what he was talking about. */
   /** `line` names the template the text came from, whatever was slotted into it. */
-  | { type: 'NarratorSpoke'; text: string; major: boolean; moment: string; line?: string }
+  | { type: 'NarratorSpoke'; text: string; major: boolean; moment: string; line?: string; depth?: number }
   | { type: 'StateLoaded' }
   /** Generic "something changed" for dev pokes that have no event of their own. */
   | { type: 'StateChanged' };
