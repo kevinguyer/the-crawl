@@ -131,6 +131,7 @@ export function dropItem(host: Host, actorId: ActorId, uid: number): void {
   if (!a) return;
   const item = bagItem(a, uid);
   if (!item) return;
+  if (itemDef(item.defId).bound) return refuse(host, `The ${itemName(item)} will not leave your hand. Or your bag. Non-refundable means non-refundable.`);
   const s = host.state;
   a.inventory = a.inventory.filter((it) => it !== item);
   const id = s.floor.pickups.reduce((max, p) => Math.max(max, p.id), 0) + 1;

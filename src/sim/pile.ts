@@ -33,10 +33,9 @@ function crawler(host: Host, actorId: ActorId): Actor | null {
 function find(host: Host, a: Actor, uid: number): { item: ItemInstance; piled: boolean } | null {
   const s = host.state;
   const piled = pileOf(s).find((it) => it.uid === uid);
-  if (piled) return { item: piled, piled: true };
-  const item = bagItem(a, uid);
+  const item = piled ?? bagItem(a, uid);
   if (!item) return null;
-  if (!s.inSafeRoom) {
+  if (!piled && !s.inSafeRoom) {
     refuse(host, 'That needs a safe room. Find one: the clock stops while you are inside.');
     return null;
   }
@@ -44,7 +43,7 @@ function find(host: Host, a: Actor, uid: number): { item: ItemInstance; piled: b
     refuse(host, `The ${itemName(item)} is yours for good. That was the deal.`);
     return null;
   }
-  return { item, piled: false };
+  return { item, piled: !!piled };
 }
 
 function remove(s: GameState, a: Actor, item: ItemInstance, piled: boolean): void {
@@ -97,11 +96,12 @@ export function lootScrap(host: Host, actorId: ActorId, uid: number): void {
 /** Sell everything on the pile at once. Also what happens to it when the party leaves the floor. */
 export function sellPile(host: Host, why: 'asked' | 'left'): void {
   const s = host.state;
-  const pile = pileOf(s);
+  // What is bound cannot be sold, by anyone. It waits on the pile until it is taken.
+  const pile = pileOf(s).filter((item) => !itemDef(item.defId).bound);
   if (pile.length === 0) return;
   const a = s.actors[s.party.leader];
   const credits = pile.reduce((n, item) => n + sellPrice(item, a), 0);
-  s.party.pile = [];
+  s.party.pile = pileOf(s).filter((item) => itemDef(item.defId).bound);
   s.party.credits += credits;
   host.events.emit({ type: 'PileSold', count: pile.length, credits, why });
 }

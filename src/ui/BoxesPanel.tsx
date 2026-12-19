@@ -125,7 +125,7 @@ export function BoxesBody({ game }: { game: Game }) {
           <h3>
             DID NOT FIT: {pile.length} ON THE PILE
             <button class="btn small" disabled={s.mode !== 'explore'} onClick={() => game.dispatch({ type: 'SellPile' })}>
-              Sell the lot ({pile.reduce((n, it) => n + sellPrice(it, a), 0)} cr)
+              Sell the lot ({pile.reduce((n, it) => n + (itemDef(it.defId).bound ? 0 : sellPrice(it, a)), 0)} cr)
             </button>
           </h3>
           <div class="dim small">Held for you, not lost. Take, sell or scrap each one. Anything still here when you leave the floor is sold for you.</div>

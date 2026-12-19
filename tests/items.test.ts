@@ -660,3 +660,14 @@ describe('the pile', () => {
     expect(of(events, 'PileSold')[0]!.why).toBe('left');
   });
 });
+
+describe('bound gear', () => {
+  it('cannot be dropped out of the bag, any more than it can be sold', () => {
+    const { game, me, events } = setup(HALL);
+    const sword = give(game, 'non_refundable_sword', 'prime');
+    game.dispatch({ type: 'DropItem', actorId: me.id, uid: sword.uid });
+    expect(me.inventory).toContain(sword);
+    expect(game.state.floor.pickups.some((p) => p.kind === 'item' && p.item === sword)).toBe(false);
+    expect(of(events, 'ActionRefused').length).toBeGreaterThan(0);
+  });
+});
