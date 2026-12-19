@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Game } from '../core/game';
 import { APP_VERSION } from '../app/version';
-import { cycle, GLYPHS, SCALES, settings, type Settings } from './settings';
+import { cycle, GLYPHS, SCALES, settings, VOLUMES, type Settings } from './settings';
 import { activePanel, appActions, paused } from './signals';
 import { dismissTip, resetTips, stopTips, tipQueue, tipSide } from './tips';
 import { BackupButtons } from './TitleScreen';
+import { voiceClips } from './voice';
 
 /**
  * Options, the pause menu and BARKER's tip card (docs/PRD.md sections 5.2 and 7).
@@ -29,6 +30,7 @@ export function OptionsBody({ game }: { game: Game | null }) {
   const [sure, setSure] = useState(false);
   const set = (patch: Partial<Settings>) => (settings.value = { ...value, ...patch });
   const live = !!game && (game.state.mode === 'explore' || game.state.mode === 'intermission' || game.state.mode === 'combat');
+  const clips = voiceClips.value;
   return (
     <div class="opt-list">
       <h3>BARKER</h3>
@@ -43,6 +45,22 @@ export function OptionsBody({ game }: { game: Game | null }) {
         value={value.bleep ? 'Bleeped' : 'As written'}
         hint="Bleeped masks the rude words. The contempt stays."
         onClick={() => set({ bleep: !value.bleep })}
+      />
+      <Row
+        label="Voice"
+        value={clips === 0 ? 'No recordings' : value.bleep ? 'Off (bleeped)' : value.voice ? 'On' : 'Off'}
+        hint={
+          clips === 0
+            ? 'This build has no recordings of BARKER, so he is text only.'
+            : 'BARKER reads out new achievements. The recordings are not bleeped, so bleeping the swearing turns him off.'
+        }
+        onClick={() => set({ voice: !value.voice })}
+      />
+      <Row
+        label="Voice volume"
+        value={`${Math.round(value.volume * 100)}%`}
+        hint="How loud he is."
+        onClick={() => set({ volume: cycle(VOLUMES, value.volume as (typeof VOLUMES)[number]) })}
       />
       <Row
         label="First-run tips"

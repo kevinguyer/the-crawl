@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "bot": "vitest run --config vitest.bot.config.ts"
+    "bot": "vitest run --config vitest.bot.config.ts",
+    "voice": "node tools/voice.mjs"
   },
   "dependencies": {
     "@preact/signals": "^2.12.0",

@@ -16,10 +16,15 @@ export interface Settings {
   glyph: number;
   /** 'reduced' stops the flashing, pulsing, drifting and typing-out. */
   motion: 'full' | 'reduced';
+  /** BARKER reads his achievement announcements aloud, where the build has the recordings. */
+  voice: boolean;
+  /** How loud he is, 0 to 1. */
+  volume: number;
 }
 
 export const SCALES = [0.9, 1, 1.15, 1.3, 1.5] as const;
 export const GLYPHS = [14, 17, 20, 24, 28, 32] as const;
+export const VOLUMES = [0.25, 0.5, 0.75, 1] as const;
 
 /** The system's own "reduce motion" switch is respected until the player says otherwise. */
 function systemMotion(): Settings['motion'] {
@@ -31,7 +36,7 @@ function systemMotion(): Settings['motion'] {
 }
 
 export function defaultSettings(): Settings {
-  return { narrator: 'full', bleep: false, tips: true, palette: 'standard', scale: 1, glyph: 20, motion: systemMotion() };
+  return { narrator: 'full', bleep: false, tips: true, palette: 'standard', scale: 1, glyph: 20, motion: systemMotion(), voice: true, volume: 0.75 };
 }
 
 export const DEFAULT_SETTINGS: Settings = defaultSettings();
@@ -53,6 +58,8 @@ export function parseSettings(text: string | undefined): Settings {
       scale: oneOf(SCALES, raw.scale, 1),
       glyph: oneOf(GLYPHS, raw.glyph, 20),
       motion: raw.motion === 'reduced' || raw.motion === 'full' ? raw.motion : base.motion,
+      voice: raw.voice !== false,
+      volume: oneOf(VOLUMES, raw.volume, 0.75),
     };
   } catch {
     return base;

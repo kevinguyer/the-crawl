@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { settings } from './settings';
 import { banners, worldStopped } from './signals';
+import { speaking } from './voice';
 
 const CHARS_PER_TICK = 2;
 const TICK_MS = 22;
@@ -24,12 +25,13 @@ export function NarratorBanner() {
     // A line stays up for as long as the world is stopped, and for a moment after: it was stopped so it could be read.
     let waited = false;
     const next = () => {
-      if (worldStopped.peek()) {
+      if (worldStopped.peek() || speaking.peek() === current.text) {
+        // Stopped, or he is still reading this one out.
         waited = true;
         done = window.setTimeout(next, 300);
       } else if (waited) {
         waited = false;
-        done = window.setTimeout(next, 2500);
+        done = window.setTimeout(next, worldStopped.peek() === null && speaking.peek() === null ? 1200 : 2500);
       } else drop();
     };
     const typing = window.setInterval(() => {

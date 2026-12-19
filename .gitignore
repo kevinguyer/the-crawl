@@ -2,3 +2,7 @@ node_modules/
 dist/
 *.log
 .vite/
+# Keys for the tools (tools/voice.mjs). Never committed.
+.env
+.env.*
+voice-samples/

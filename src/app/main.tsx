@@ -11,6 +11,7 @@ import { attachAdBreak, randomSeed } from '../ui/input';
 import { attachLog, pushLog } from '../ui/log';
 import { parseSettings, settings } from '../ui/settings';
 import { attachTips } from '../ui/tips';
+import { attachVoice } from '../ui/voice';
 import { activePanel, appActions, freshUnlocks, gameVersion, profile, runEnd, screen } from '../ui/signals';
 import { unlockLabel } from '../ui/TitleScreen';
 import { App } from './App';
@@ -79,6 +80,7 @@ async function start(): Promise<void> {
   // Otherwise the title screen is up first, and the run it starts replaces this one.
   const game = Game.newRun(seed, askedSeed ? { kit: 'standard' } : {});
   attachAdBreak(game);
+  attachVoice(game);
   attachNarrator(game, {
     settings: () => ({ frequency: settings.peek().narrator }),
     past: () => {

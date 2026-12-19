@@ -9,6 +9,7 @@ import { leaderOf } from '../src/core/types';
 import { depthScale } from '../src/sim/actors';
 import { bossDef } from '../src/content/bosses';
 import { KITS } from '../src/content/kits';
+import { hashText, spokenText, voiceLines } from '../src/content/voiceLines';
 import { BOSS_AGGRO_MAX, HOUSE_MEND } from '../src/sim/bosses';
 import { streetAggro } from '../src/sim/themeRules';
 import { emptyProfile } from '../src/systems/profile';
@@ -19,8 +20,9 @@ import { attachNarrator, MAX_REPEATS } from '../src/systems/narrator';
 import { BOT_PROFILES, NOVICE, playRun, SKILLED } from '../src/tools/bot';
 import { attachAdBreak, confirmTile, lookTargets } from '../src/ui/input';
 import { bleep, defaultSettings, parseSettings, settings, voiced } from '../src/ui/settings';
-import { activePanel, adBreak, aiming, paused, worldStopped } from '../src/ui/signals';
+import { activePanel, adBreak, aiming, banners, paused, worldStopped } from '../src/ui/signals';
 import { attachTips, dismissTip, stopTips, TIPS, tipQueue } from '../src/ui/tips';
+import { attachVoice, speaking, voiceClips, type VoicePlayer } from '../src/ui/voice';
 import { record, run, spawn, untilPartyTurn, useArt } from './helpers';
 
 const of = <T extends GameEvent['type']>(events: GameEvent[], type: T) => events.filter((e): e is Extract<GameEvent, { type: T }> => e.type === type);
@@ -159,6 +161,8 @@ describe('options', () => {
       scale: 1.3,
       glyph: 28,
       motion: 'reduced',
+      voice: true,
+      volume: 0.75,
     });
   });
 });
@@ -370,5 +374,155 @@ describe('Stopping the world to read', () => {
 
   it('tells a new player about it', () => {
     expect(TIPS.some((t) => t.id === 'break' && /Space/.test(t.text))).toBe(true);
+  });
+});
+
+describe("BARKER's voice", () => {
+  beforeEach(() => {
+    settings.value = defaultSettings();
+    speaking.value = null;
+  });
+
+  /** A player that records what it was asked to play and finishes a clip when told to. */
+  function fakePlayer(): VoicePlayer & { played: { url: string; volume: number }[]; end(): void; stops: number } {
+    let done: (() => void) | null = null;
+    const p = {
+      played: [] as { url: string; volume: number }[],
+      stops: 0,
+      play(url: string, volume: number) {
+        p.played.push({ url, volume });
+        return new Promise<void>((resolve) => (done = resolve));
+      },
+      stop() {
+        p.stops++;
+        done?.();
+        done = null;
+      },
+      end() {
+        done?.();
+        done = null;
+      },
+    };
+    return p;
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+
+  it('has a line to read for every announcement, with no blanks and no names in it', () => {
+    const lines = voiceLines();
+    expect(lines).toHaveLength(ACHIEVEMENTS.length * 3);
+    expect(new Set(lines.map((l) => l.key)).size).toBe(lines.length);
+    expect(new Set(lines.map((l) => l.file)).size).toBe(lines.length);
+    for (const l of lines) {
+      expect(l.text, l.key).not.toMatch(/[{}]/);
+      expect(l.text.length, l.key).toBeGreaterThan(20);
+      expect(l.file, l.key).toMatch(/^ach\/[a-z0-9_]+-[012]-[0-9a-f]{8}\.mp3$/);
+    }
+    expect(spokenText('You ended a life, {crawler}. Well done.')).toBe('You ended a life, crawler. Well done.');
+    expect(spokenText('Nice. {crawler} is learning.')).toBe('Nice. Crawler is learning.');
+    // Reword a line and its recording gets a new name, so a stale file is never played over new words.
+    expect(hashText('one thing')).not.toBe(hashText('another thing'));
+    expect(hashText('one thing')).toBe(hashText('one thing'));
+  });
+
+  it('keys its recordings the way the narrator names the line he picked', async () => {
+    const game = Game.newRun('voice-keys');
+    const player = fakePlayer();
+    const first = voiceLines().filter((l) => l.key.startsWith('ach:first_blood#'));
+    const stop = attachVoice(game, { player, load: async () => ({ clips: Object.fromEntries(first.map((l) => [l.key, l.file])) }) });
+    attachNarrator(game);
+    await settle();
+    expect(voiceClips.value).toBe(3);
+    const events = record(game);
+    useArt(game, ['#######', '#@....#', '#######']);
+    const mite = spawn(game, 'form_mite', 2, 1, 'asleep');
+    mite.hp = 1;
+    startCombat(game, mite, true);
+    untilPartyTurn(game);
+    for (let n = 0; n < 12 && mite.hp > 0; n++) {
+      game.dispatch({ type: 'CombatStep', actorId: leaderOf(game.state).id, dx: 1, dy: 0 });
+      run(game, 400);
+      untilPartyTurn(game);
+    }
+    expect(mite.hp).toBeLessThanOrEqual(0);
+    run(game, 2000);
+    await settle();
+    const said = of(events, 'NarratorSpoke').filter((e) => e.line?.startsWith('ach:first_blood#'));
+    expect(said).toHaveLength(1);
+    expect(player.played).toHaveLength(1);
+    expect(player.played[0]!.url).toBe('voice/' + first.find((l) => l.key === said[0]!.line)!.file);
+    expect(player.played[0]!.volume).toBe(0.75);
+    // The banner waits on this: the words on screen, name and all, while he reads them.
+    expect(speaking.value).toBe(said[0]!.text);
+    player.end();
+    await settle();
+    expect(speaking.value).toBeNull();
+    stop();
+  });
+
+  it('reads them one after another, says nothing without a recording, and shuts up when told', async () => {
+    const game = Game.newRun('voice-queue');
+    const player = fakePlayer();
+    const stop = attachVoice(game, { player, load: async () => ({ clips: { 'ach:a#0': 'ach/a.mp3', 'ach:b#0': 'ach/b.mp3' } }) });
+    await settle();
+    const say = (line: string, text: string) => game.events.emit({ type: 'NarratorSpoke', text, major: true, moment: 'achievement', line });
+    say('ach:a#0', 'A!');
+    say('ach:nothing#0', 'No file for this one.');
+    say('ach:b#0', 'B!');
+    say('floorEnter#3', 'Not an achievement.');
+    await settle();
+    expect(player.played.map((p) => p.url)).toEqual(['voice/ach/a.mp3']);
+    expect(speaking.value).toBe('A!');
+    player.end();
+    await settle();
+    expect(player.played.map((p) => p.url)).toEqual(['voice/ach/a.mp3', 'voice/ach/b.mp3']);
+    // Bleeps on: the recordings are not bleeped, so he stops and stays stopped.
+    settings.value = { ...defaultSettings(), bleep: true };
+    expect(speaking.value).toBeNull();
+    say('ach:a#0', 'A!');
+    await settle();
+    expect(player.played).toHaveLength(2);
+    settings.value = { ...defaultSettings(), voice: false };
+    say('ach:a#0', 'A!');
+    await settle();
+    expect(player.played).toHaveLength(2);
+    settings.value = { ...defaultSettings(), volume: 0.25 };
+    say('ach:a#0', 'A!');
+    await settle();
+    expect(player.played[2]).toEqual({ url: 'voice/ach/a.mp3', volume: 0.25 });
+    stop();
+  });
+
+  it('puts the line he is reading at the front of the banners', async () => {
+    const game = Game.newRun('voice-banner');
+    const player = fakePlayer();
+    const stop = attachVoice(game, { player, load: async () => ({ clips: { 'ach:a#0': 'ach/a.mp3' } }) });
+    await settle();
+    banners.value = [
+      { id: 1, text: 'Floor one.' },
+      { id: 2, text: 'A request.' },
+      { id: 3, text: 'A!' },
+    ];
+    game.events.emit({ type: 'NarratorSpoke', text: 'A!', major: true, moment: 'achievement', line: 'ach:a#0' });
+    await settle();
+    expect(banners.value.map((b) => b.id)).toEqual([3, 1, 2]);
+    banners.value = [];
+    stop();
+  });
+
+  it('is silent, and breaks nothing, in a build with no recordings', async () => {
+    const game = Game.newRun('voice-none');
+    const player = fakePlayer();
+    const stop = attachVoice(game, { player, load: async () => null });
+    await settle();
+    expect(voiceClips.value).toBe(0);
+    game.events.emit({ type: 'NarratorSpoke', text: 'A!', major: true, moment: 'achievement', line: 'ach:first_blood#0' });
+    await settle();
+    expect(player.played).toHaveLength(0);
+    stop();
+  });
+
+  it('keeps the voice options through a save and a reload', () => {
+    expect(parseSettings(JSON.stringify({ voice: false, volume: 0.5 }))).toMatchObject({ voice: false, volume: 0.5 });
+    expect(parseSettings(JSON.stringify({ volume: 7 }))).toMatchObject({ voice: true, volume: 0.75 });
   });
 });

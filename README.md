@@ -79,6 +79,27 @@ IndexedDB for the address the game is served from. Moving the game to a differen
 starts everybody from nothing unless they export a backup first and import it at the new
 one. `?seed=anything` starts a specific run; `?dev` turns on the developer console.
 
+## BARKER's voice
+
+BARKER can read his achievement announcements aloud. The recordings are made ahead of time
+with ElevenLabs text-to-speech by `tools/voice.mjs` and live in `public/voice/`, with a
+`manifest.json` the game reads. A build without them is a build where he is text only.
+
+- `npm run voice -- --dry` lists what would be made and how many characters it costs.
+- `npm run voice -- --limit 3` makes the first three, to hear the voice.
+- `npm run voice` makes everything that is missing. Run it again after rewording a line:
+  only that line is made again, and its old file is deleted.
+- `npm run voice -- --manifest` makes nothing and needs no key: it lists in the manifest
+  whatever recordings are already in `public/voice/` under the names `--dry` prints. Use it
+  after dropping in recordings made some other way, such as with ElevenLabs' own tools.
+
+It needs `ELEVENLABS_API_KEY` in the environment or in `.env.local` (git-ignored); a key
+with Text to Speech permission is enough. `VOICE_ID`, `VOICE_MODEL`, `VOICE_FORMAT` and
+`VOICE_SETTINGS` change the voice, model, file format and delivery; the top of the script
+has the details. A recording cannot say the crawler's name, so the voice says "crawler"
+where the text has one. In the game, Options has the voice on/off and its volume; bleeping
+the swearing turns the voice off, because the recordings are not bleeped.
+
 ## The balance bot
 
 `npm run bot` plays whole runs without a browser and prints, for each floor, how many
