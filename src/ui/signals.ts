@@ -140,3 +140,9 @@ export interface AppActions {
   importBackup(text: string): Promise<void>;
 }
 export const appActions = signal<AppActions | null>(null);
+
+/**
+ * Which edge of the map BARKER's banner sits on. The bottom, unless that is where the crawler or
+ * something it can see is standing and the top is clearer: then it gets out of the way.
+ */
+export const bannerEdge = signal<'bottom' | 'top'>('bottom');

@@ -10,10 +10,15 @@ import { PauseMenu, TipCard } from '../ui/Options';
 import { settings } from '../ui/settings';
 import { IntermissionScreen } from '../ui/ShowPanels';
 import { tipQueue, tipSide } from '../ui/tips';
-import { aiming, hoverTile, lookCursor, paused, screen, worldStopped } from '../ui/signals';
+import { aiming, bannerEdge, banners, hoverTile, lookCursor, paused, screen, worldStopped } from '../ui/signals';
 import { BossTitleCard, TitleScreen } from '../ui/TitleScreen';
 import type { DevContext } from './devCommands';
 import { startLoop } from './loop';
+
+/** The room BARKER's banner takes at an edge of the map, in CSS pixels: its tallest plus its margin, and where it starts at the top. */
+const BANNER_BAND = 150;
+const BANNER_TOP = 52;
+const BANNER_ACROSS = 0.9;
 
 export function App({ game, devEnabled }: { game: Game; devEnabled: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -95,6 +100,18 @@ export function App({ game, devEnabled }: { game: Game; devEnabled: boolean }) {
           const x = renderer.focusX(game.state);
           const side = x < 0.42 ? 'right' : x > 0.58 ? 'left' : tipSide.peek();
           if (side !== tipSide.peek()) tipSide.value = side;
+        }
+        // Nor does his banner sit on top of the crawler or a fight: it takes whichever edge has less going on.
+        const host = hostRef.current;
+        if (banners.peek().length > 0 && host && host.clientHeight > 0) {
+          const h = host.clientHeight;
+          const below = renderer.crowd(game.state, 1 - BANNER_BAND / h, 1, BANNER_ACROSS);
+          const above = renderer.crowd(game.state, BANNER_TOP / h, (BANNER_TOP + BANNER_BAND) / h, BANNER_ACROSS);
+          const edge = bannerEdge.peek();
+          // A tip card has the top of the map while it is up.
+          const want =
+            tipQueue.peek().length > 0 ? 'bottom' : edge === 'bottom' ? (below > 0 && above < below ? 'top' : 'bottom') : above > 0 && below < above ? 'bottom' : 'top';
+          if (want !== edge) bannerEdge.value = want;
         }
         return drew;
       },

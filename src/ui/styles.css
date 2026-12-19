@@ -788,6 +788,11 @@ pre.devconsole-in {
   cursor: pointer;
   z-index: 4;
 }
+/* Out of the way of the crawler and the fight: under the turn strip instead. */
+.narrator-banner.at-top {
+  bottom: auto;
+  top: 52px;
+}
 .narrator-banner .log-speaker {
   margin-right: 8px;
 }

@@ -560,6 +560,28 @@ export class MapRenderer {
   focusX(state: GameState): number {
     return (this.originX + (leaderOf(state).pos.x + 0.5) * this.cell) / Math.max(1, this.viewW);
   }
+  /**
+   * How many of the things worth watching (the party, and whatever living thing is in sight) are drawn
+   * in a horizontal band of the view. `from` and `to` are fractions of its height; only the middle
+   * `across` of its width counts. Whatever is laid over the map uses this to keep off the action.
+   */
+  crowd(state: GameState, from: number, to: number, across = 0.9): number {
+    const { width, visible } = state.floor;
+    const half = this.cell / 2;
+    const side = ((1 - across) / 2) * this.viewW;
+    let n = 0;
+    for (const id in state.actors) {
+      const a = state.actors[id]!;
+      if (a.hp <= 0) continue;
+      if (!state.party.members.includes(a.id) && !visible[a.pos.y * width + a.pos.x]) continue;
+      const cx = this.originX + a.pos.x * this.cell + half;
+      const cy = this.originY + a.pos.y * this.cell + half;
+      // A tile counts if any of it is in the band, not just its middle.
+      if (cx + half < side || cx - half > this.viewW - side) continue;
+      if (cy + half >= from * this.viewH && cy - half <= to * this.viewH) n++;
+    }
+    return n;
+  }
   /** Map tile under a mouse position (client coordinates), or null if off the map. */
   screenToTile(clientX: number, clientY: number, state: GameState): Vec2 | null {
     const rect = this.canvas.getBoundingClientRect();

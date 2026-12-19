@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'preact/hooks';
 import { settings } from './settings';
-import { banners, worldStopped } from './signals';
+import { bannerEdge, banners, worldStopped } from './signals';
 import { speaking } from './voice';
 
 const CHARS_PER_TICK = 2;
 const TICK_MS = 22;
 
 /**
- * BARKER's big lines, typed out over the bottom of the map one at a time
+ * BARKER's big lines, typed out over the bottom of the map one at a time, or over
+ * the top when the bottom is where the crawler or a fight is (App decides, bannerEdge)
  * (docs/PRD.md section 6). Every line is also in the log. Click to dismiss.
  */
 export function NarratorBanner() {
@@ -53,7 +54,7 @@ export function NarratorBanner() {
   if (!current) return null;
   const waiting = banners.value.length - 1;
   return (
-    <div class="narrator-banner" onClick={() => (banners.value = banners.value.filter((b) => b.id !== current.id))} title="Click to dismiss">
+    <div class={`narrator-banner${bannerEdge.value === 'top' ? ' at-top' : ''}`} onClick={() => (banners.value = banners.value.filter((b) => b.id !== current.id))} title="Click to dismiss">
       <span class="log-speaker">BARKER</span>
       <span class="narrator-text">
         {current.text.slice(0, shown)}
