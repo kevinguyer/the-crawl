@@ -77,6 +77,13 @@ export const REBRAND_DEPTH = 3;
 
 /** Bag slots. A stack of consumables takes one. Stand-in for a weight limit until Might exists (M5). */
 export const BAG_SLOTS = 16;
+/** Bag slots for every floor survived. */
+export const BAG_PER_FLOOR = 2;
+/** Points of Might over the starting five that carry one more bag slot. */
+export const BAG_MIGHT_STEP = 2;
+/** A workbench lets the bag out by this many slots a time, for this many credits times the number of times it has been done (counting this one). */
+export const BAG_UPGRADE_SLOTS = 2;
+export const BAG_UPGRADE_PRICE = 40;
 export const STACK_MAX = 9;
 /** Consumable stacks shown on the hotbar, on keys 1 to 6. */
 export const HOTBAR_SLOTS = 6;

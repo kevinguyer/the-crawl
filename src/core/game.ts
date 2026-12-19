@@ -40,19 +40,20 @@ import { awardXp, choosePerk, flushBuild, gainPerk, learnAbility, raiseAttr, ste
 import { craftItem, dismantleItem, experiment, recharge } from '../sim/crafting';
 import { computeFov } from '../sim/fov';
 import { applyClass, applySpecies, chooseClass, chooseSpecies, rebrandPending } from '../sim/rebrand';
-import { hasPerk, hasTechnique, isSpecies, lockChance } from '../sim/traits';
+import { bagSize, hasPerk, hasTechnique, isSpecies, lockChance } from '../sim/traits';
 import { addToBag, hasSig, itemName, recompute, sigItem } from '../sim/gear';
 import { beginIntermission, forceSponsor, nudgeVote, signSponsor, voteWinner } from '../sim/intermission';
 import { dropItem, equipItem, unequipItem, useItem } from '../sim/items';
 import { makeItem, rollBox, rollConsumable, rollFloorGear, rollGear } from '../sim/loot';
 import { stepMobs, updateSightings } from '../sim/mobs';
 import { travelPath } from '../sim/path';
-import { buyItem, identifyItem, leaveShop, refitItem, rest, sellItem, tinkerItem, visitShop } from '../sim/services';
+import { buyItem, expandBag, identifyItem, leaveShop, refitItem, rest, sellItem, tinkerItem, visitShop } from '../sim/services';
 import { checkFanBoxes, flushShow, liquidationMs, mutator, newShow, resetForFloor, stepShow, trackShow, warningMs } from '../sim/show';
 import { DEV_PAUSE_REASON, type Command } from './commands';
 import { EventBus } from './events';
 import { Rng, RNG_STREAMS, seedState, type RngState, type RngStream } from './rng';
 import {
+  BAG_PER_FLOOR,
   floorTimerMs,
   FOV_RADIUS,
   MAX_DEPTH,
@@ -503,6 +504,9 @@ export class Game implements Host {
       case 'TinkerItem':
         tinkerItem(this, cmd.actorId, cmd.uid);
         return;
+      case 'ExpandBag':
+        expandBag(this, cmd.actorId);
+        return;
       case 'NudgeVote':
         nudgeVote(this, cmd.mutatorId);
         return;
@@ -522,6 +526,13 @@ export class Game implements Host {
         const nudged = rule !== undefined && im.nudged === rule.id;
         buildFloor(s, im.fromDepth + 1);
         this.emitFloorEntered();
+        // Surviving a floor is worth a little more room to carry things.
+        for (const id of s.party.members) {
+          const member = s.actors[id];
+          if (!member || member.hp <= 0) continue;
+          member.bagExtra = (member.bagExtra ?? 0) + BAG_PER_FLOOR;
+          this.events.emit({ type: 'BagGrew', actorId: member.id, slots: BAG_PER_FLOOR, size: bagSize(member), why: 'floor' });
+        }
         if (rule) this.events.emit({ type: 'MutatorChosen', id: rule.id, name: rule.name, desc: rule.desc, nudged });
         return;
       }

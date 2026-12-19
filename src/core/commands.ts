@@ -42,6 +42,8 @@ export type Command =
   | { type: 'RefitItem'; actorId: ActorId; uid: number }
   /** Workbench: roll an item's affixes again. */
   | { type: 'TinkerItem'; actorId: ActorId; uid: number }
+  /** At a workbench: pay to have the bag let out. */
+  | { type: 'ExpandBag'; actorId: ActorId }
   /** Intermission: lean on the audience vote for the next floor's mutator. Once. */
   | { type: 'NudgeVote'; mutatorId: string }
   /** Intermission: sign with one of the sponsors bidding. */

@@ -4,7 +4,7 @@ import { STATUSES } from '../content/statuses';
 import { abilityCostText, abilityDef } from '../content/abilities';
 import { HOTBAR_SLOTS, ITEM_LEVEL_SCALING, STACK_MAX } from '../core/rules';
 import { EQUIP_SLOTS, type Actor, type AttackDef, type EquipSlot, type ItemInstance } from '../core/types';
-import { addMods, bagSize, blockedSlots, buildMods, hasTechnique, isClass, isSpecies, over, skillLevel } from './traits';
+import { addMods, bagSize, blockedSlots, buildMods, hasTechnique, isClass, isSpecies, over, packSlots, skillLevel } from './traits';
 
 /**
  * What gear is and what it adds up to. No side effects beyond the actor or
@@ -60,6 +60,8 @@ export function itemMods(item: ItemInstance): Mods {
     // Better made on deeper floors: more hit points, and a bit more plate.
     if (base.hp && base.hp > 0) base.hp = Math.round(base.hp * levelScale(item.level));
     if (base.armor && base.armor > 0) base.armor += Math.floor((item.level - 1) / 2);
+    // A better bag is a bigger bag.
+    if (base.bag) base.bag = packSlots(item);
     addMods(out, base);
   }
   for (const id of item.affixes) {

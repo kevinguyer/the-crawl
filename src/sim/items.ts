@@ -26,7 +26,7 @@ import { hasLineOfSight } from './los';
 import { reveal } from './services';
 import { mutator } from './show';
 import { tele } from './telemetry';
-import { bagSize, hasPerk, hasTechnique, isSpecies, knownAbility, skillLevel } from './traits';
+import { bagSize, hasPerk, packSlots, hasTechnique, isSpecies, knownAbility, skillLevel } from './traits';
 
 /** How far the Applause Sign carries. */
 export const APPLAUSE_RADIUS = 14;
@@ -89,6 +89,12 @@ export function equipItem(host: Host, actorId: ActorId, uid: number): void {
   if (current && itemDef(current.defId).bound) {
     return refuse(host, `The ${itemName(current)} is not coming off. Ever. That was the deal.`);
   }
+  // Swapping a bag for a smaller one: what is in the bag still has to fit.
+  const smaller = current ? packSlots(current) - packSlots(item) : 0;
+  if (smaller > 0 && a.inventory.length > bagSize(a) - smaller) {
+    const over = a.inventory.length - (bagSize(a) - smaller);
+    return refuse(host, `The ${itemName(item)} holds less than the ${itemName(current!)}. Drop ${over} thing${over === 1 ? '' : 's'} first.`);
+  }
   if (!spend(host, a, EQUIP_AP, 'Changing gear')) return;
   a.inventory = a.inventory.filter((it) => it !== item);
   if (current) a.inventory.push(current);
@@ -106,7 +112,12 @@ export function unequipItem(host: Host, actorId: ActorId, slot: EquipSlot): void
   const item = a.equipment[slot];
   if (!item) return;
   if (itemDef(item.defId).bound) return refuse(host, `The ${itemName(item)} is not coming off. Ever. That was the deal.`);
-  if (a.inventory.length >= bagSize(a)) return refuse(host, 'Your bag is full. Drop something first.');
+  // Taking a bag off takes its room with it, and the bag itself then needs somewhere to go.
+  const room = bagSize(a) - packSlots(item) - a.inventory.length;
+  if (room < 1) {
+    if (packSlots(item) <= 0) return refuse(host, 'Your bag is full. Drop something first.');
+    return refuse(host, `Your bag is full. Without the ${itemName(item)} you would be carrying ${1 - room} thing${1 - room === 1 ? '' : 's'} too many. Drop something first.`);
+  }
   if (!spend(host, a, EQUIP_AP, 'Changing gear')) return;
   delete a.equipment[slot];
   a.inventory.push(item);

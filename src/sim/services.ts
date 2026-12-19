@@ -3,13 +3,13 @@ import { affixFits, AFFIXES } from '../content/affixes';
 import { itemDef } from '../content/items';
 import { vendorDef } from '../content/vendors';
 import { Rng } from '../core/rng';
-import { SELL_SHARE } from '../core/rules';
+import { BAG_UPGRADE_PRICE, BAG_UPGRADE_SLOTS, SELL_SHARE } from '../core/rules';
 import { leaderOf, safeRoomAt, type Actor, type ActorId, type GameState, type ItemInstance, type RoomInfo, type ShopEntry, type ShopState, type Tier } from '../core/types';
 import { refuse, type Host } from './combat';
 import { addToBag, bagItem, hasSig, itemName, ownedItem, recompute } from './gear';
 import { isFlawed, makeItem, rollAffixes, rollConsumable, rollGear, tierRank } from './loot';
 import { mutator } from './show';
-import { hasPerk, over } from './traits';
+import { bagSize, hasPerk, over } from './traits';
 
 /**
  * What a safe room offers besides safety (docs/PRD.md section 5.15): one
@@ -204,6 +204,24 @@ export function canTinker(item: ItemInstance): boolean {
 
 export function tinkerCost(s: GameState, item: ItemInstance): number {
   return 20 * (tierRank(item.tier) + 1) * Math.max(1, s.floor.depth);
+}
+
+/** What having the bag let out costs this time. It goes up every time, all run. */
+export function bagUpgradeCost(s: GameState): number {
+  return BAG_UPGRADE_PRICE * ((s.party.bagUpgrades ?? 0) + 1);
+}
+
+/** Pay a workbench to add slots to the bag, for good. */
+export function expandBag(host: Host, actorId: ActorId): void {
+  const at = room(host, actorId);
+  if (!at) return;
+  const s = host.state;
+  const cost = bagUpgradeCost(s);
+  if (s.party.credits < cost) return refuse(host, `Letting the bag out costs ${cost} credits. You have ${s.party.credits}.`);
+  s.party.credits -= cost;
+  s.party.bagUpgrades = (s.party.bagUpgrades ?? 0) + 1;
+  at.a.bagExtra = (at.a.bagExtra ?? 0) + BAG_UPGRADE_SLOTS;
+  host.events.emit({ type: 'BagGrew', actorId: at.a.id, slots: BAG_UPGRADE_SLOTS, size: bagSize(at.a), why: 'bought', cost });
 }
 
 function bench(host: Host, actorId: ActorId, uid: number): { a: Actor; item: ItemInstance } | null {

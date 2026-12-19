@@ -3,10 +3,11 @@ import { itemDef, KIND_NAMES } from '../content/items';
 import { vendorDef } from '../content/vendors';
 import type { Game } from '../core/game';
 import { EQUIP_SLOTS, leaderOf, type ItemInstance } from '../core/types';
-import { buyPrice, canTinker, currentShop, refitCost, sellPrice, tinkerCost } from '../sim/services';
+import { bagUpgradeCost, buyPrice, canTinker, currentShop, refitCost, sellPrice, tinkerCost } from '../sim/services';
 import { mutator } from '../sim/show';
 import { CraftTab } from './BuildPanels';
-import { hasPerk } from '../sim/traits';
+import { bagSize, hasPerk } from '../sim/traits';
+import { BAG_UPGRADE_SLOTS } from '../core/rules';
 import { Card, ItemName } from './InventoryPanel';
 import { gameVersion } from './signals';
 
@@ -95,6 +96,10 @@ export function ServicesBody({ game }: { game: Game }) {
     else if (item.unidentified) game.dispatch({ type: 'IdentifyItem', actorId: a.id, uid: item.uid });
     else game.dispatch({ type: 'RefitItem', actorId: a.id, uid: item.uid });
   };
+  const bagCost = bagUpgradeCost(s);
+  const letOut = () => {
+    if (here && tab === 'bench') game.dispatch({ type: 'ExpandBag', actorId: a.id });
+  };
   const secondary = () => {
     if (here && item && tab === 'bench') game.dispatch({ type: 'TinkerItem', actorId: a.id, uid: item.uid });
   };
@@ -123,6 +128,9 @@ export function ServicesBody({ game }: { game: Game }) {
       } else if (e.code === 'KeyX') {
         e.preventDefault();
         secondary();
+      } else if (e.code === 'KeyG') {
+        e.preventDefault();
+        letOut();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -237,9 +245,14 @@ export function ServicesBody({ game }: { game: Game }) {
             <span class="key">X</span> Tinker{tinker > 0 ? ` (${tinker} cr)` : ''}
           </button>
         )}
+        {tab === 'bench' && (
+          <button class="btn" disabled={bagCost > credits} onClick={letOut} title="Two more bag slots, for the rest of the run. The price goes up each time.">
+            <span class="key">G</span> Bigger bag: {bagSize(a)} to {bagSize(a) + BAG_UPGRADE_SLOTS} ({bagCost} cr)
+          </button>
+        )}
         <span class="dim small">
           {tab === 'bench'
-            ? 'Refit brings gear up to this floor. Tinker rolls its affixes again (Select gear and better).'
+            ? 'Refit brings gear up to this floor. Tinker rolls its affixes again (Select gear and better). Bigger bag adds two slots for good; it costs more each time.'
             : 'Left and right change tab, up and down pick.'}
         </span>
       </div>}

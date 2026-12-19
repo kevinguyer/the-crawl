@@ -1,10 +1,10 @@
 import { classDef } from '../content/classes';
-import type { Mods } from '../content/items';
+import { itemDef, type Mods } from '../content/items';
 import { perkDef } from '../content/perks';
 import { SKILL_TIER_1, SKILL_TIER_2 } from '../content/skills';
 import { speciesDef } from '../content/species';
-import { BAG_SLOTS, GUARD_MAX } from '../core/rules';
-import type { Actor, AttrId, Attrs, DamageType, EquipSlot, KnownAbility, SkillId } from '../core/types';
+import { BAG_MIGHT_STEP, BAG_SLOTS, GUARD_MAX } from '../core/rules';
+import { EQUIP_SLOTS, TIERS, type Actor, type AttrId, type Attrs, type DamageType, type EquipSlot, type ItemInstance, type KnownAbility, type SkillId } from '../core/types';
 
 /**
  * Questions about what a crawler is: attributes, skills, perks, species and
@@ -95,8 +95,28 @@ export function buildMods(a: Actor): Mods {
   return out;
 }
 
+/** Bag slots a worn bag adds: what its kind holds, and one more for every tier over Scrap. Nothing else adds any. */
+export function packSlots(item: ItemInstance): number {
+  const base = itemDef(item.defId).mods?.bag ?? 0;
+  return base > 0 ? base + Math.max(0, TIERS.indexOf(item.tier)) : base;
+}
+
+/** Bag slots a crawler's Might carries: one for every two points over the five everybody starts on. */
+export function mightSlots(a: Actor): number {
+  return Math.max(0, Math.floor(over(a, 'might') / BAG_MIGHT_STEP));
+}
+
+/**
+ * How many things fit in the bag (docs/PRD.md section 5.8): sixteen, plus perks and species, plus a bag
+ * worn on the back, plus Might, plus what the floors survived and the workbenches have added.
+ */
 export function bagSize(a: Actor): number {
-  return BAG_SLOTS + (buildMods(a).bag ?? 0);
+  let worn = 0;
+  for (const slot of EQUIP_SLOTS) {
+    const item = a.equipment[slot];
+    if (item) worn += packSlots(item);
+  }
+  return BAG_SLOTS + (buildMods(a).bag ?? 0) + worn + mightSlots(a) + (a.bagExtra ?? 0);
 }
 
 /** The most that guarding can take off a hit. */

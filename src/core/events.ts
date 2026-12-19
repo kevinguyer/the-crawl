@@ -182,6 +182,8 @@ export type GameEvent =
   /** 'worn' is finding out the hard way. `flawed` items have something wrong with them. */
   | { type: 'ItemIdentified'; actorId: ActorId; item: ItemInstance; how: 'workbench' | 'worn'; flawed: boolean }
   | { type: 'ItemRefitted'; actorId: ActorId; item: ItemInstance; cost: number }
+  /** The bag got bigger: for surviving a floor, or for money at a workbench. */
+  | { type: 'BagGrew'; actorId: ActorId; slots: number; size: number; why: 'floor' | 'bought'; cost?: number }
   | { type: 'ItemTinkered'; actorId: ActorId; item: ItemInstance; cost: number }
   /** Something was taken back: by a shop collecting on The Fine Print, or by a sponsor. */
   | { type: 'ItemRepossessed'; item: ItemInstance; by: string }

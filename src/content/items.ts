@@ -9,7 +9,7 @@ import { GADGET_ABILITIES, SCHOOL_NAMES, SPELLS } from './abilities';
  * mechanical description (built from its numbers) and one line from BARKER.
  */
 
-export type ItemKind = 'weapon' | 'offhand' | 'head' | 'body' | 'hands' | 'feet' | 'ring' | 'amulet' | 'trinket' | 'consumable';
+export type ItemKind = 'weapon' | 'offhand' | 'head' | 'body' | 'hands' | 'feet' | 'ring' | 'amulet' | 'pack' | 'trinket' | 'consumable';
 
 /** Passive changes to whoever wears the item. Percentages are whole numbers. */
 export interface Mods {
@@ -107,6 +107,7 @@ export const SLOT_NAMES: Record<EquipSlot, string> = {
   ring1: 'Ring',
   ring2: 'Ring',
   amulet: 'Neck',
+  back: 'Back',
 };
 
 export const KIND_NAMES: Record<ItemKind, string> = {
@@ -118,6 +119,7 @@ export const KIND_NAMES: Record<ItemKind, string> = {
   feet: 'Footwear',
   ring: 'Ring',
   amulet: 'Neckwear',
+  pack: 'Bag',
   trinket: 'Trinket',
   consumable: 'Consumable',
 };
@@ -132,6 +134,7 @@ export const KIND_GLYPHS: Record<ItemKind, string> = {
   feet: '[',
   ring: '=',
   amulet: '"',
+  pack: '(',
   trinket: '*',
   consumable: '!',
 };
@@ -365,6 +368,15 @@ const RINGS: ItemDef[] = [
   { id: 'the_fine_print', name: 'The Fine Print', kind: 'ring', sig: 'fine_print', minTier: 'prime', flavour: 'Everything is free. Read the back of the ring. No, the inside. Smaller. There it is.' },
 ];
 
+/** Worn on the back. Each holds more the rarer it is: one slot a tier over Scrap (sim/traits.ts, packSlots). */
+const PACKS: ItemDef[] = [
+  { id: 'bum_bag', name: 'Bum Bag', kind: 'pack', weight: 1.5, mods: { bag: 2 }, flavour: 'Worn at the front, over the groin, like a marsupial with no self-respect. Holds two things and your dignity. One of those is a lie.' },
+  { id: 'tote_for_life', name: 'Bag for Life', kind: 'pack', weight: 1.5, mods: { bag: 3 }, flavour: 'A bag for life. Whose life, and how much of it, the supermarket declined to put in writing.' },
+  { id: 'school_backpack', name: 'Somebody\'s School Backpack', kind: 'pack', mods: { bag: 4, dodge: 2 }, flavour: 'There is a name inside in marker pen. There is a packed lunch inside too. Do not eat the lunch. Do not read the name.' },
+  { id: 'gig_bag', name: 'Delivery Rider\'s Hot Box', kind: 'pack', mods: { bag: 5, armor: 1 }, flavour: 'Insulated, enormous, and still faintly warm. The rider did not make it. The order did. Zero stars.' },
+  { id: 'body_bag', name: 'Body Bag (Unused)', kind: 'pack', weight: 0.7, mods: { bag: 7, speed: -6 }, flavour: 'Roomy. Zips all the way up. It says "unused" on the tag and I would not look any harder at that than you already have.' },
+];
+
 const AMULETS: ItemDef[] = [
   { id: 'lanyard', name: 'Staff Lanyard', kind: 'amulet', weight: 1.5, mods: { initiative: 2, hp: 5 }, flavour: 'Says "VISITOR". Everything down here still knows you do not belong.' },
   { id: 'safety_whistle', name: 'Safety Whistle', kind: 'amulet', mods: { dodge: 4, stealth: -1 }, flavour: 'Three sharp blasts means help. Help is not coming. Something else is, though.' },
@@ -575,6 +587,7 @@ export const ITEMS: ItemDef[] = [
   ...FEET,
   ...RINGS,
   ...AMULETS,
+  ...PACKS,
   ...TRINKETS,
   ...CONSUMABLES,
   ...SUPPLIES,
@@ -629,6 +642,8 @@ export function slotsFor(kind: ItemKind): EquipSlot[] {
       return ['ring1', 'ring2'];
     case 'amulet':
       return ['amulet'];
+    case 'pack':
+      return ['back'];
     default:
       return [];
   }

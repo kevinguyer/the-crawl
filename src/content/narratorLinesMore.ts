@@ -418,7 +418,7 @@ export const MORE_LINES: [NarratorMoment, string[], string[]][] = [
     "No room. You are carrying an entire yard sale. Drop the junk.",
     "Bag full. The loot stays on the floor until you make a hard choice about your collection of crap.",
     "You cannot pick that up. Your bag is stuffed. Hoarding is not a build.",
-    "Full. Sixteen slots of things you were sure you would need. Throw one away.",
+    "Full. A whole bag of things you were sure you would need. Throw one away.",
   ]],
   ['boxOpened', [], [
     "A {tier} box, and inside it: {item}. I have seen better. I have seen you get worse.",

@@ -52,8 +52,8 @@ export type Behavior = 'none' | 'asleep' | 'guard' | 'wander' | 'lurk';
 export type Tier = 'scrap' | 'stock' | 'select' | 'prime' | 'marquee' | 'apex';
 export const TIERS: Tier[] = ['scrap', 'stock', 'select', 'prime', 'marquee', 'apex'];
 
-export type EquipSlot = 'mainHand' | 'offHand' | 'head' | 'body' | 'hands' | 'feet' | 'ring1' | 'ring2' | 'amulet';
-export const EQUIP_SLOTS: EquipSlot[] = ['mainHand', 'offHand', 'head', 'body', 'hands', 'feet', 'ring1', 'ring2', 'amulet'];
+export type EquipSlot = 'mainHand' | 'offHand' | 'head' | 'body' | 'hands' | 'feet' | 'ring1' | 'ring2' | 'amulet' | 'back';
+export const EQUIP_SLOTS: EquipSlot[] = ['mainHand', 'offHand', 'head', 'body', 'hands', 'feet', 'ring1', 'ring2', 'amulet', 'back'];
 
 /** One item somebody owns or that lies on the floor. What it is and does comes from content/items.ts. */
 export interface ItemInstance {
@@ -250,6 +250,8 @@ export interface Actor {
   equipment: Partial<Record<EquipSlot, ItemInstance>>;
   /** Tiles taken off the distance at which mobs notice this actor. */
   stealth: number;
+  /** Bag slots gained along the way: two for every floor survived, and whatever a safe room has sewn on. */
+  bagExtra?: number;
   /** Rule-bending effects in force, from what is worn and carried. Rebuilt whenever gear changes. */
   sigs: string[];
   /** Extra action points owed at the start of the next turn. */
@@ -305,6 +307,8 @@ export interface Party {
   /** Key ids held for the current floor. Weightless, separate from inventory. */
   keyRing: string[];
   sponsor: SponsorDeal | null;
+  /** Times a workbench has let the bag out. Each one costs more than the last. */
+  bagUpgrades?: number;
   /** Salvage, spent at workbenches. */
   scrap: number;
   /** Things the party knows how to build, by id in content/recipes.ts. */

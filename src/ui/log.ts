@@ -207,6 +207,9 @@ export function attachLog(game: Game): () => void {
       case 'ItemRefitted':
         pushLog('loot', `Refitted: ${itemName(e.item)} is now made for floor ${e.item.level}. ${e.cost} credits.`);
         break;
+      case 'BagGrew':
+        pushLog('loot', e.why === 'floor' ? `Your bag holds ${e.slots} more: ${e.size} slots now. Survivors get luggage.` : `Bag let out by ${e.slots}: ${e.size} slots now. ${e.cost} credits.`);
+        break;
       case 'ItemTinkered':
         pushLog('loot', `Tinkered: it is now ${itemName(e.item)}. ${e.cost} credits.`);
         break;

@@ -1,5 +1,6 @@
 import type { GameEvent } from '../core/events';
-import { BAG_SLOTS, TIMER_LIQUIDATION_MS } from '../core/rules';
+import { TIMER_LIQUIDATION_MS } from '../core/rules';
+import { bagSize } from '../sim/traits';
 import { Tile } from '../core/tiles';
 import type { Actor, GameState, Tier } from '../core/types';
 import { abilityDef } from './abilities';
@@ -528,7 +529,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
       'Carrying the Team! Not one more thing fits, {crawler}. You will have to make a decision. I know. I am sorry.',
       'New achievement: Carrying the Team! A full bag. Half of it you will never use and all of it you will die holding. Scrap box. Good luck fitting it.',
     ],
-    on: (e, c) => (e.type === 'PickedUp' || e.type === 'BoxOpened' || e.type === 'ItemUnequipped') && c.leader.inventory.length >= BAG_SLOTS,
+    on: (e, c) => (e.type === 'PickedUp' || e.type === 'BoxOpened' || e.type === 'ItemUnequipped') && c.leader.inventory.length >= bagSize(c.leader),
   },
   {
     id: 'hypochondriac', name: 'Hypochondriac', desc: 'Use a healing item at full health.', tier: 'scrap', hidden: true,

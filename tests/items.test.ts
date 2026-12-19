@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { ITEMS, SIGNATURES } from '../src/content/items';
 import type { GameEvent } from '../src/core/events';
 import { Game } from '../src/core/game';
-import { BAG_SLOTS, EQUIP_AP } from '../src/core/rules';
+import { BAG_PER_FLOOR, BAG_SLOTS, BAG_UPGRADE_PRICE, BAG_UPGRADE_SLOTS, EQUIP_AP } from '../src/core/rules';
 import { Tile } from '../src/core/tiles';
 import { leaderOf, tileAt, type Actor } from '../src/core/types';
 import { applyStatus, attackOption, hurt, perceives, pullIntoCombat, rawDamage, startCombat } from '../src/sim/combat';
 import { hotbar, itemAttack, itemCard, itemMods, itemName } from '../src/sim/gear';
 import { makeItem } from '../src/sim/loot';
+import { bagSize } from '../src/sim/traits';
 import { descend, give, openArena, passTurn, record, run, spawn, untilPartyTurn, useArt, wear } from './helpers';
 
 const of = <T extends GameEvent['type']>(events: GameEvent[], type: T) =>
@@ -561,5 +562,55 @@ describe('rule-bending items', () => {
     expect(game.state.achievements.earned).toContain('void_where_prohibited');
     descend(game);
     expect(game.state.floor.depth).toBe(2);
+  });
+});
+
+describe('a bigger bag', () => {
+  it('grows with a bag worn on the back, and will not come off if the load would not fit', () => {
+    const { game, me } = setup(HALL);
+    const base = bagSize(me);
+    game.dispatch({ type: 'DevGiveItem', defId: 'tote_for_life', tier: 'select' });
+    const tote = me.inventory.find((it) => it.defId === 'tote_for_life')!;
+    game.dispatch({ type: 'EquipItem', actorId: me.id, uid: tote.uid });
+    expect(me.equipment.back).toBe(tote);
+    // Three for the kind, two for being Select.
+    expect(bagSize(me)).toBe(base + 5);
+    while (me.inventory.length < bagSize(me)) give(game, 'chair_leg');
+    game.dispatch({ type: 'UnequipItem', actorId: me.id, slot: 'back' });
+    expect(me.equipment.back).toBe(tote);
+    // A smaller one cannot be swapped in over a full load either.
+    me.inventory.pop();
+    game.dispatch({ type: 'DevGiveItem', defId: 'bum_bag', tier: 'scrap' });
+    const bum = me.inventory.find((it) => it.defId === 'bum_bag')!;
+    game.dispatch({ type: 'EquipItem', actorId: me.id, uid: bum.uid });
+    expect(me.equipment.back).toBe(tote);
+    me.inventory = [bum];
+    game.dispatch({ type: 'EquipItem', actorId: me.id, uid: bum.uid });
+    expect(me.equipment.back).toBe(bum);
+    expect(bagSize(me)).toBe(base + 2);
+  });
+
+  it('grows with Might, with every floor survived, and for money at a workbench', () => {
+    const game = Game.newRun('bigger-bag');
+    const me = leaderOf(game.state);
+    const base = bagSize(me);
+    game.dispatch({ type: 'DevSetAttr', attr: 'might', value: me.attrs.might + 4 });
+    expect(bagSize(me)).toBe(base + 2);
+    game.dispatch({ type: 'DevIntermission' });
+    game.dispatch({ type: 'Continue' });
+    expect(game.state.floor.depth).toBe(2);
+    expect(bagSize(me)).toBe(base + 2 + BAG_PER_FLOOR);
+    // Outside a safe room there is no workbench.
+    game.dispatch({ type: 'DevGiveCredits', amount: 1000 });
+    const credits = game.state.party.credits;
+    game.dispatch({ type: 'ExpandBag', actorId: me.id });
+    expect(game.state.party.credits).toBe(credits);
+    const room = game.state.floor.rooms.find((r) => r.kind === 'safe')!;
+    game.dispatch({ type: 'DevTeleport', actorId: me.id, x: room.x + 1, y: room.y + 1 });
+    game.tick(50);
+    game.dispatch({ type: 'ExpandBag', actorId: me.id });
+    game.dispatch({ type: 'ExpandBag', actorId: me.id });
+    expect(bagSize(me)).toBe(base + 2 + BAG_PER_FLOOR + 2 * BAG_UPGRADE_SLOTS);
+    expect(game.state.party.credits).toBe(credits - BAG_UPGRADE_PRICE - 2 * BAG_UPGRADE_PRICE);
   });
 });
