@@ -7,6 +7,7 @@ import { BAG_UPGRADE_PRICE, BAG_UPGRADE_SLOTS, SELL_SHARE } from '../core/rules'
 import { leaderOf, safeRoomAt, type Actor, type ActorId, type GameState, type ItemInstance, type RoomInfo, type ShopEntry, type ShopState, type Tier } from '../core/types';
 import { refuse, type Host } from './combat';
 import { companionRest } from './companion';
+import { segmentPrices } from './segments';
 import { addToBag, bagItem, hasSig, itemName, ownedItem, recompute } from './gear';
 import { isFlawed, makeItem, rollAffixes, rollConsumable, rollGear, tierRank } from './loot';
 import { mutator } from './show';
@@ -70,7 +71,7 @@ export function buyPrice(s: GameState, a: Actor, entry: ShopEntry, shop?: ShopSt
   if (hasSig(a, 'fine_print')) return 0;
   // Swagger talks the price down: 2% a point, to a quarter off at most.
   const charm = 1 - Math.min(0.25, Math.max(-0.1, 0.02 * over(a, 'swagger')));
-  let price = Math.max(1, Math.round(entry.price * (mutator(s)?.prices ?? 1) * charm));
+  let price = Math.max(1, Math.round(entry.price * (mutator(s)?.prices ?? 1) * segmentPrices(s) * charm));
   if (shop && hasPerk(a, 'loss_leader')) {
     // Loss Leader: the first one is free. That is how they get you.
     if (shop.freebies === 0) price = 0;

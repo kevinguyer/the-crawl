@@ -177,6 +177,9 @@ export type GameEvent =
   | { type: 'RivalDescended'; rivalId: string; name: string; first: boolean; bet: number }
   | { type: 'RaceWon'; rivalId: string; name: string; winnings: number }
   | { type: 'RivalDeal'; rivalId: string; name: string; deal: 'buy' | 'tip' | 'bet' | 'pay'; text: string }
+  // --- Segments (sim/segments.ts) ---
+  | { type: 'SegmentStarted'; id: string; name: string; text: string; seconds: number }
+  | { type: 'SegmentEnded'; id: string; name: string; outcome: 'won' | 'lost' | 'over'; text: string }
   // --- The phone-in (sim/polls.ts) ---
   | { type: 'PollOpened'; options: string[] }
   | { type: 'PollLeaned'; id: string; name: string; points: number; changed: boolean }

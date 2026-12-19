@@ -49,6 +49,7 @@ import { stepMobs, updateSightings } from '../sim/mobs';
 import { travelPath } from '../sim/path';
 import { onRivalKilled, placeRivals, rivalBet, rivalBuy, rivalFight, rivalPay, rivalSwap, rivalTip, settleRivals, stepRivals, swapPlaces } from '../sim/rivals';
 import type { MobDef } from '../content/mobs';
+import { resetSegment, segmentKill, stepSegment, trackSegment } from '../sim/segments';
 import { BLACKOUT_RADIUS, leanPoll, resetPolls, stepPolls, trackPoll } from '../sim/polls';
 import { adoptStray, companionCollar, companionDown, companionFloor, companionKill, companionOf, stepCompanion } from '../sim/companion';
 import { bagOrPile, lootScrap, lootSell, pileTake, sellPile } from '../sim/pile';
@@ -222,6 +223,7 @@ function buildFloor(state: GameState, depth: number): void {
     state.actors[id] = mob;
   }
   resetPolls(state);
+  resetSegment(state);
   // The other crawlers are already down here.
   placeRivals(state);
   // The companion comes too. If there is not one yet, there may be a stray.
@@ -302,6 +304,7 @@ export class Game implements Host {
     // The audience is watching too.
     this.events.onAny((e) => trackShow(this.state, e));
     this.events.onAny((e) => trackPoll(this.state, e));
+    this.events.onAny((e) => trackSegment(this.state, e));
     // So is the floor.
     this.events.onAny((e) => trackTheme(this.state, e));
     // Achievements are worth experience as well as a box.
@@ -632,6 +635,9 @@ export class Game implements Host {
           s.pollInMs = 0;
         }
         return;
+      case 'DevSegment':
+        if (s.mode === 'explore' && !s.segment) s.segmentInMs = 0;
+        return;
       case 'AdoptStray':
         adoptStray(this, cmd.actorId);
         return;
@@ -920,6 +926,7 @@ export class Game implements Host {
     if (mode() === 'explore') this.stepClock(dtMs);
     if (mode() === 'explore') stepShow(s, dtMs);
     if (mode() === 'explore') stepPolls(this, dtMs);
+    if (mode() === 'explore') stepSegment(this, dtMs);
     if (mode() === 'explore') stepBuild(s, dtMs);
     // The floor's own rule keeps time too, except while the party is behind a safe room's door.
     if (mode() === 'explore' && !s.inSafeRoom) advanceTheme(this, dtMs);
@@ -1440,6 +1447,7 @@ export class Game implements Host {
     });
     if (a.rival) onRivalKilled(this, a, killer);
     if (byParty) companionKill(this, killer);
+    segmentKill(this, a.id, byParty);
     // Anything a boss shouted for turned up with empty pockets.
     if (earned && !a.fight['summoned']) {
       this.dropLoot(a);

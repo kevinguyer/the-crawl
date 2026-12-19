@@ -208,6 +208,13 @@ export function attachLog(game: Game): () => void {
       case 'ItemRefitted':
         pushLog('loot', `Refitted: ${itemName(e.item)} is now made for floor ${e.item.level}. ${e.cost} credits.`);
         break;
+      case 'SegmentStarted':
+        pushLog('alert', `${e.name.toUpperCase()}, ${e.seconds} seconds: ${e.text}`);
+        pushFeed('vote', `Now on the floor: ${e.name}.`);
+        break;
+      case 'SegmentEnded':
+        pushLog(e.outcome === 'won' ? 'good' : e.outcome === 'lost' ? 'hurt' : 'system', e.text);
+        break;
       case 'PollOpened':
         pushLog('alert', `THE PHONE-IN: the audience is voting on what happens to you. ${e.options.map((id) => pollChoice(id)?.name).join(', or ')}. Thirty seconds. V to have a say.`);
         pushFeed('vote', 'The lines are open. Vote now.');

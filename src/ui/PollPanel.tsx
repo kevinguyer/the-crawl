@@ -1,7 +1,34 @@
 import { pollChoice, POLL_KIND_NAMES } from '../content/polls';
 import type { Game } from '../core/game';
 import { pollLeader, pollPitch, POLLS_PER_FLOOR, pollShares } from '../sim/polls';
+import { segmentDef } from '../content/segments';
+import { leaderOf } from '../core/types';
+import { bearing, segmentPitch, segmentTarget } from '../sim/segments';
 import { activePanel, gameVersion } from './signals';
+
+/** The floor's set piece, while it runs: what it is, how long is left, and which way to go. */
+export function SegmentTracker({ game }: { game: Game }) {
+  gameVersion.value;
+  const s = game.state;
+  const seg = s.segment;
+  const def = segmentDef(seg?.id);
+  if (!seg || !def) return null;
+  const target = segmentTarget(s);
+  return (
+    <section class="panel ballot segment">
+      <h2>
+        {def.name.toUpperCase()} <span class="ballot-clock">{Math.max(0, Math.ceil(seg.leftMs / 1000))}s</span>
+      </h2>
+      <div class="small">{segmentPitch(def, s.floor.depth)}</div>
+      {target && (
+        <div class="segment-where">
+          {seg.targetName ? `The ${seg.targetName}` : 'The crate'}: {bearing(leaderOf(s).pos, target)}
+        </div>
+      )}
+      {(seg.id === 'sweeps' || seg.id === 'night_special') && <div class="segment-where">Kills so far: {seg.kills}</div>}
+    </section>
+  );
+}
 
 /** The ballot in the side panel while the lines are open: who is winning, and how long is left. */
 export function Ballot({ game }: { game: Game }) {

@@ -106,7 +106,14 @@ export type NarratorMoment =
   | 'pollGift'
   | 'pollNasty'
   | 'pollClock'
-  | 'pollLeaned';
+  | 'pollLeaned'
+  | 'segFlashSale'
+  | 'segBounty'
+  | 'segSweeps'
+  | 'segAirdrop'
+  | 'segNight'
+  | 'segWon'
+  | 'segLost';
 
 export interface NarratorLine {
   moment: NarratorMoment;

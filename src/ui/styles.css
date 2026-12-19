@@ -1932,3 +1932,12 @@ input:focus-visible,
   align-items: center;
   gap: 10px;
 }
+
+.segment {
+  border: 1px solid #8fd0ff;
+}
+.segment-where {
+  margin-top: 4px;
+  color: var(--text);
+  font-weight: bold;
+}

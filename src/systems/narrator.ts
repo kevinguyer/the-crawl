@@ -435,6 +435,14 @@ export function attachNarrator(game: Game, opts: NarratorOptions = {}): () => vo
       case 'Rested':
         ask('rest', 1, { count: e.amount }, e.amount === 0 ? ['full'] : [], { chance: 0.8, urgent: true });
         break;
+      case 'SegmentStarted': {
+        const moment = ({ flash_sale: 'segFlashSale', bounty: 'segBounty', sweeps: 'segSweeps', airdrop: 'segAirdrop', night_special: 'segNight' } as const)[e.id as 'bounty'];
+        if (moment) ask(moment, 3, {}, [], { urgent: true });
+        break;
+      }
+      case 'SegmentEnded':
+        if (e.outcome !== 'over') ask(e.outcome === 'won' ? 'segWon' : 'segLost', 2);
+        break;
       case 'PollOpened':
         ask('pollOpen', 3, {}, [], { urgent: true });
         break;
