@@ -3,14 +3,14 @@ import { useEffect, useMemo, useRef } from 'preact/hooks';
 import type { Game } from '../core/game';
 import { MapRenderer } from '../render/mapRenderer';
 import { DevConsole } from '../ui/DevConsole';
-import { CombatStrip, LogPanel, MenuBar, PanelModal, SidePanels, StatusBanner, TopBar } from '../ui/Hud';
+import { AdBreakCard, CombatStrip, LogPanel, MenuBar, PanelModal, SidePanels, StatusBanner, TopBar } from '../ui/Hud';
 import { attachInput, confirmTile, setLook } from '../ui/input';
 import { NarratorBanner } from '../ui/NarratorBanner';
 import { PauseMenu, TipCard } from '../ui/Options';
 import { settings } from '../ui/settings';
 import { IntermissionScreen } from '../ui/ShowPanels';
 import { tipQueue, tipSide } from '../ui/tips';
-import { aiming, hoverTile, lookCursor, paused, screen } from '../ui/signals';
+import { aiming, hoverTile, lookCursor, paused, screen, worldStopped } from '../ui/signals';
 import { BossTitleCard, TitleScreen } from '../ui/TitleScreen';
 import type { DevContext } from './devCommands';
 import { startLoop } from './loop';
@@ -98,7 +98,8 @@ export function App({ game, devEnabled }: { game: Game; devEnabled: boolean }) {
         }
         return drew;
       },
-      () => screen.peek() === 'title' || paused.peek(),
+      // Nor does anything move while a panel is open or an ad break is on, though the map is still drawn then.
+      () => screen.peek() === 'title' || worldStopped.peek() !== null,
     );
     // Whatever was being aimed stops making sense once the run or the floor changes.
     const stopAimReset = game.events.onAny((e) => {
@@ -141,6 +142,7 @@ export function App({ game, devEnabled }: { game: Game; devEnabled: boolean }) {
         <CombatStrip game={game} />
         <StatusBanner game={game} />
         <IntermissionScreen game={game} />
+        <AdBreakCard game={game} />
         <NarratorBanner />
         <TipCard />
         <BossTitleCard />

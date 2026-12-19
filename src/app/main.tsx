@@ -7,7 +7,7 @@ import { attachAutosave } from '../systems/autosave';
 import { backupFileName, makeBackup, readBackup } from '../systems/backup';
 import { attachNarrator } from '../systems/narrator';
 import { attachProfile, legacyFor, parseProfile } from '../systems/profile';
-import { randomSeed } from '../ui/input';
+import { attachAdBreak, randomSeed } from '../ui/input';
 import { attachLog, pushLog } from '../ui/log';
 import { parseSettings, settings } from '../ui/settings';
 import { attachTips } from '../ui/tips';
@@ -78,6 +78,7 @@ async function start(): Promise<void> {
   // A named seed starts at once, with the standard kit and nothing locked, so the same seed is the same run for everybody.
   // Otherwise the title screen is up first, and the run it starts replaces this one.
   const game = Game.newRun(seed, askedSeed ? { kit: 'standard' } : {});
+  attachAdBreak(game);
   attachNarrator(game, {
     settings: () => ({ frequency: settings.peek().narrator }),
     past: () => {

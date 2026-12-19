@@ -1,4 +1,4 @@
-import { signal } from '@preact/signals';
+import { computed, signal } from '@preact/signals';
 import type { UnlockDef } from '../content/unlocks';
 import type { MemorialEntry } from '../core/events';
 import type { Box, EstateSpec, ItemInstance, Vec2 } from '../core/types';
@@ -28,6 +28,19 @@ export const consoleOpen = signal(false);
 export const hoverTile = signal<Vec2 | null>(null);
 /** The pause menu is up: the clock is stopped and the map is hidden. */
 export const paused = signal(false);
+/**
+ * An ad break: the player stopped the show with the map still up, to read or to think.
+ * It ends by itself the moment they do anything (see main.tsx).
+ */
+export const adBreak = signal(false);
+/**
+ * Why nothing is moving, if nothing is. The floor clock, the audience and every mob wait while
+ * the pause menu is up, while any panel is open (so loot and the log can be read), and during
+ * an ad break. None of it touches the simulation: the loop simply does not tick.
+ */
+export const worldStopped = computed<'pause' | 'panel' | 'break' | null>(() =>
+  paused.value ? 'pause' : activePanel.value ? 'panel' : adBreak.value ? 'break' : null,
+);
 /** Look mode: a cursor moved by the keyboard, standing in for the mouse. */
 export const lookCursor = signal<Vec2 | null>(null);
 

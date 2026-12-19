@@ -117,6 +117,9 @@ not a promise about how hard the game is for people.
 - On the map, `!` on a mob means it has noticed you and `z` means it is asleep. Hatched
   tiles are about to be hit; a single stroke means the floor there is about to fall.
 - `Esc` with nothing open: pause. The clock stops and the map is hidden. `O`: options.
+- `Space` out of a fight: ad break. The clock, the audience and everything on the floor stop,
+  with the map and the log still up, until you do something. Any open panel stops them too,
+  so boxes and the log can be read at leisure.
   `G`: put away the tip on screen.
 - Safe rooms have a tinted, outlined floor. The clock stops inside, nothing hostile can come in, and
   `B` opens your boxes there. `E` is the room's services: a shop that never restocks, a

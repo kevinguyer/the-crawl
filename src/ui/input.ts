@@ -6,7 +6,7 @@ import { hotbar } from '../sim/gear';
 import { rebrandPending } from '../sim/rebrand';
 import { useAbilityOrAim } from './BuildPanels';
 import { useOrAim } from './InventoryPanel';
-import { activePanel, aiming, consoleOpen, hoverTile, lookCursor, paused, screen, type PanelId } from './signals';
+import { activePanel, adBreak, aiming, consoleOpen, hoverTile, lookCursor, paused, screen, type PanelId } from './signals';
 import { dismissTip, tipQueue } from './tips';
 
 /** Keyboard codes (physical keys) that move the crawler. */
@@ -86,6 +86,18 @@ export function randomSeed(): string {
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+}
+
+/**
+ * An ad break lasts until the player does something: any command ends it, except the two
+ * that only say a key was let go or a walk was called off.
+ */
+export function attachAdBreak(game: Game): void {
+  const dispatch = game.dispatch.bind(game);
+  game.dispatch = (cmd) => {
+    if (adBreak.peek() && cmd.type !== 'ClearMoveIntent' && cmd.type !== 'CancelTravel') adBreak.value = false;
+    dispatch(cmd);
+  };
 }
 
 export function attachInput(game: Game, opts: { devEnabled: boolean }): () => void {
@@ -287,6 +299,12 @@ export function attachInput(game: Game, opts: { devEnabled: boolean }): () => vo
         held.add(e.code);
         syncIntent();
       }
+      return;
+    }
+    // Out of a fight Space calls an ad break, or ends one. (In a fight it ends the turn, above.)
+    if (e.code === 'Space' && mode === 'explore') {
+      e.preventDefault();
+      if (!e.repeat) adBreak.value = !adBreak.value;
     }
   };
 
@@ -296,7 +314,7 @@ export function attachInput(game: Game, opts: { devEnabled: boolean }): () => vo
 
   // Stop walking when a panel or the console takes over the keyboard.
   const stopEffect = effect(() => {
-    if (activePanel.value || consoleOpen.value || paused.value) releaseAll();
+    if (activePanel.value || consoleOpen.value || paused.value || adBreak.value) releaseAll();
     // A panel over the map has the keyboard; the cursor under it would only be in the way.
     if ((activePanel.value || paused.value) && lookCursor.peek()) setLook(null);
   });
@@ -307,6 +325,7 @@ export function attachInput(game: Game, opts: { devEnabled: boolean }): () => vo
     if (e.type === 'FloorEntered' || e.type === 'CrawlerDied' || e.type === 'RunStarted' || e.type === 'IntermissionStarted') {
       if (lookCursor.peek()) setLook(null);
       paused.value = false;
+      adBreak.value = false;
     }
   });
 

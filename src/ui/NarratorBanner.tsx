@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { settings } from './settings';
-import { banners } from './signals';
+import { banners, worldStopped } from './signals';
 
 const CHARS_PER_TICK = 2;
 const TICK_MS = 22;
@@ -20,7 +20,18 @@ export function NarratorBanner() {
     // Reduced motion: the whole line at once.
     let count = settings.peek().motion === 'reduced' ? length : 0;
     let done: number | undefined;
-    const next = () => (banners.value = banners.value.filter((b) => b.id !== current.id));
+    const drop = () => (banners.value = banners.value.filter((b) => b.id !== current.id));
+    // A line stays up for as long as the world is stopped, and for a moment after: it was stopped so it could be read.
+    let waited = false;
+    const next = () => {
+      if (worldStopped.peek()) {
+        waited = true;
+        done = window.setTimeout(next, 300);
+      } else if (waited) {
+        waited = false;
+        done = window.setTimeout(next, 2500);
+      } else drop();
+    };
     const typing = window.setInterval(() => {
       count = Math.min(length, count + CHARS_PER_TICK);
       setShown(count);

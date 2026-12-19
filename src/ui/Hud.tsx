@@ -28,13 +28,15 @@ import { formatClock, formatCount } from './format';
 import { InventoryBody, ItemName, useOrAim } from './InventoryPanel';
 import { ServicesBody } from './ServicesPanel';
 import { FeedBody, ShowSection } from './ShowPanels';
-import { activePanel, aiming, gameVersion, hoverTile, logEntries, runEnd, viewerTick, type PanelId } from './signals';
+import { activePanel, adBreak, aiming, gameVersion, hoverTile, logEntries, runEnd, viewerTick, worldStopped, type PanelId } from './signals';
 import { MemorialBody, UnlocksBody } from './TitleScreen';
 
 export function TopBar({ game }: { game: Game }) {
   gameVersion.value;
   const s = game.state;
   const paused = s.clock.pausedBy.length > 0;
+  // Stopped from this side of the glass: a panel is open, or the player called an ad break.
+  const stopped = worldStopped.value;
   const tick = viewerTick.value;
   const rule = mutator(s);
   const theme = themeChip(s);
@@ -46,8 +48,26 @@ export function TopBar({ game }: { game: Game }) {
       <span class="topbar-spacer" />
       <span class={`topbar-clock stage-${s.clock.stage}`} title="Time until this floor collapses">
         {formatClock(s.clock.remainingMs)}
-        {paused && <span class="tag">{s.mode === 'combat' ? 'HELD: COMBAT' : s.inSafeRoom ? 'HELD: SAFE ROOM' : 'PAUSED'}</span>}
+        {stopped === 'break' ? (
+          <span class="tag tag-break">AD BREAK</span>
+        ) : stopped === 'panel' ? (
+          <span class="tag tag-break">STOPPED: READING</span>
+        ) : (
+          paused && <span class="tag">{s.mode === 'combat' ? 'HELD: COMBAT' : s.inSafeRoom ? 'HELD: SAFE ROOM' : 'PAUSED'}</span>
+        )}
       </span>
+      {s.mode === 'explore' && (
+        <button
+          class={`chip chip-break${stopped === 'break' ? ' on' : ''}`}
+          title="Ad break: stops the clock, the audience and everything on the floor until you do something. Opening any panel stops them too."
+          onClick={(e) => {
+            adBreak.value = !adBreak.value;
+            (e.currentTarget as HTMLButtonElement).blur();
+          }}
+        >
+          <span class="key">Space</span> {stopped === 'break' ? 'BACK ON AIR' : 'AD BREAK'}
+        </button>
+      )}
       <span class={`chip chip-theme${theme.hot ? ' hot' : ''}`} title={theme.title}>
         {theme.text}
       </span>
@@ -285,6 +305,17 @@ function ApPips({ ap, max }: { ap: number; max: number }) {
   );
 }
 
+/** Over the map while an ad break is on, so nobody wonders why nothing is moving. */
+export function AdBreakCard({ game }: { game: Game }) {
+  gameVersion.value;
+  if (worldStopped.value !== 'break' || game.state.mode !== 'explore') return null;
+  return (
+    <div class="adbreak" role="status" onClick={() => (adBreak.value = false)} title="Click to go back on air">
+      <b>AD BREAK</b> Clock stopped, nobody watching. Move or press <span class="key">Space</span> to go back on air.
+    </div>
+  );
+}
+
 export function SidePanels({ game }: { game: Game }) {
   gameVersion.value;
   const s = game.state;
@@ -302,7 +333,9 @@ export function SidePanels({ game }: { game: Game }) {
   const aim = aiming.value;
 
   return (
-    <div class="side">
+    <div class={`side${inCombat ? ' fighting' : ''}`}>
+      {/* Everything above NEARBY scrolls if it has to; NEARBY and the counts under it always have their room. */}
+      <div class="side-top">
       <section class="panel">
         <h2>CRAWLER</h2>
         <div class="crawler-name">
@@ -391,6 +424,7 @@ export function SidePanels({ game }: { game: Game }) {
         </section>
       )}
       <ShowSection game={game} />
+      </div>
       <section class="panel grow">
         <h2>{targetTitle}</h2>
         {targetLines.map((line, i) => (
@@ -480,6 +514,8 @@ function HelpBody({ game, devEnabled }: { game: Game; devEnabled: boolean }) {
     ['Move keys, in a fight', 'Step one tile (1 AP), or attack what is there. One press, one action.'],
     ['Click, in a fight', 'Attack a hostile in reach, or walk to a highlighted tile'],
     ['Space', 'End your turn. Each unspent AP blocks 8% of incoming damage until your next turn.'],
+    ['Space, out of a fight', 'Ad break. The clock, the audience and everything on the floor stop until you do something, with the map and the log still in front of you.'],
+    ['Any panel', 'While one is open (inventory, boxes, the log, this one) nothing moves: the clock is stopped and nobody leaves. Read as slowly as you like.'],
     ['Hover a hostile', 'See your chance to hit, the damage, and what it does'],
     ['X, or right-click', 'Look mode, for playing without a mouse: move keys move a cursor, Tab jumps to the next thing in view (hostiles first), Enter does what a click there would do, Esc puts it away'],
     ['Marks on mobs', '! has noticed you and is coming. z is asleep. Hatched tiles are about to be hit; a single stroke means the floor there is about to fall.'],

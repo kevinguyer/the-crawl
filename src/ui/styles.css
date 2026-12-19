@@ -89,6 +89,40 @@ body {
   color: var(--amber);
   letter-spacing: 0.06em;
 }
+.tag.tag-break {
+  background: var(--accent);
+}
+.chip-break {
+  font: inherit;
+  font-size: 11px;
+  color: var(--dim);
+  cursor: pointer;
+}
+.chip-break:hover,
+.chip-break.on {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.adbreak {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92%;
+  padding: 6px 12px;
+  text-align: center;
+  color: var(--text);
+  background: rgba(8, 14, 11, 0.93);
+  border: 1px solid var(--accent);
+  cursor: pointer;
+  z-index: 4;
+}
+.adbreak b {
+  color: var(--accent);
+  letter-spacing: 0.12em;
+  margin-right: 6px;
+}
 .tag {
   margin-left: 8px;
   padding: 1px 6px;
@@ -123,10 +157,27 @@ body {
   padding: 10px 12px;
   border-bottom: 1px solid var(--line);
 }
-.panel.grow {
-  flex: 1;
+/* The sections above NEARBY: they give way, and scroll, when the column is too short for everything. */
+.side-top {
+  flex: 0 1 auto;
   min-height: 0;
-  overflow: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.panel.grow {
+  /* NEARBY takes what is left and never less than a few lines; more in a fight, when it is the one that matters. */
+  flex: 1 0 108px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.side.fighting .panel.grow {
+  flex-basis: 32%;
+}
+.side > .panel:last-child {
+  flex: none;
 }
 .panel h2,
 .modal h2 {

@@ -31,6 +31,10 @@ export const TIPS: TipDef[] = [
     text: "Point the mouse at anything, or press X and move the cursor, and the panel on the right says what it is. M is the map. ? is the whole manual, which you will not read.",
   },
   {
+    id: 'break',
+    text: "Need a minute to read? Space calls an ad break: the clock stops, the audience goes for a piss and nothing moves until you do. Opening any panel does the same, so read your loot, read the log (L), read me. I am worth reading.",
+  },
+  {
     id: 'spotted',
     text: "That is a mob, and it has not noticed you. A z means it is asleep, a ! means it is coming. Z makes you sneak. Hit something that has not seen you and you get the first round free. I recommend it. So does it not.",
   },
@@ -48,7 +52,7 @@ export const TIPS: TipDef[] = [
   },
   {
     id: 'box',
-    text: "You have been awarded a box. Boxes only open in a safe room, the one with the outlined floor, and if you die holding them they are void. B, once you are in there.",
+    text: "You have been awarded a box. Boxes only open in a safe room, the one with the outlined floor, and if you die holding them they are void. B, once you are in there, and take your time: nothing moves while a panel is open.",
   },
   {
     id: 'pickup',
@@ -124,6 +128,7 @@ export function attachTips(game: Game, hooks: { say?: (text: string) => void } =
         resetTips();
         tell('move');
         tell('look');
+        tell('break');
         break;
       case 'MobSpotted':
         if (game.state.mode === 'explore') tell('spotted');

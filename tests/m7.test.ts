@@ -17,9 +17,9 @@ import { mitigate, startCombat } from '../src/sim/combat';
 import { slidePath, travelPath } from '../src/sim/path';
 import { attachNarrator, MAX_REPEATS } from '../src/systems/narrator';
 import { BOT_PROFILES, NOVICE, playRun, SKILLED } from '../src/tools/bot';
-import { confirmTile, lookTargets } from '../src/ui/input';
+import { attachAdBreak, confirmTile, lookTargets } from '../src/ui/input';
 import { bleep, defaultSettings, parseSettings, settings, voiced } from '../src/ui/settings';
-import { aiming } from '../src/ui/signals';
+import { activePanel, adBreak, aiming, paused, worldStopped } from '../src/ui/signals';
 import { attachTips, dismissTip, stopTips, TIPS, tipQueue } from '../src/ui/tips';
 import { record, run, spawn, untilPartyTurn, useArt } from './helpers';
 
@@ -174,7 +174,8 @@ describe('first-run tips', () => {
     const said: string[] = [];
     attachTips(game, { say: (text) => said.push(text) });
     game.announce();
-    expect(tipQueue.value.map((t) => t.id)).toEqual(['move', 'look']);
+    expect(tipQueue.value.map((t) => t.id)).toEqual(['move', 'look', 'break']);
+    dismissTip();
     dismissTip();
     dismissTip();
     expect(tipQueue.value).toHaveLength(0);
@@ -184,7 +185,7 @@ describe('first-run tips', () => {
     startCombat(game, mite, true);
     startCombat(game, mite, true);
     expect(tipQueue.value.map((t) => t.id)).toEqual(['combat']);
-    expect(said).toHaveLength(3);
+    expect(said).toHaveLength(4);
     expect(new Set(TIPS.map((t) => t.id)).size).toBe(TIPS.length);
   });
 
@@ -328,5 +329,46 @@ describe('M7 follow-up: the title screen talks like the show', () => {
     expect(bleep('smug prick')).not.toMatch(/prick/);
     expect(bleep('a parse error and a hoarse voice')).toBe('a parse error and a hoarse voice');
     for (const k of KITS) expect(voiced(k.barker)).not.toMatch(/fuck|shit|arse/i);
+  });
+});
+
+describe('Stopping the world to read', () => {
+  beforeEach(() => {
+    paused.value = false;
+    activePanel.value = null;
+    adBreak.value = false;
+  });
+
+  it('is stopped by the pause menu, by any open panel and by an ad break, and by nothing else', () => {
+    expect(worldStopped.value).toBeNull();
+    activePanel.value = 'boxes';
+    expect(worldStopped.value).toBe('panel');
+    activePanel.value = 'log';
+    expect(worldStopped.value).toBe('panel');
+    activePanel.value = null;
+    adBreak.value = true;
+    expect(worldStopped.value).toBe('break');
+    paused.value = true;
+    expect(worldStopped.value).toBe('pause');
+    paused.value = false;
+    adBreak.value = false;
+    expect(worldStopped.value).toBeNull();
+  });
+
+  it('ends an ad break on anything the player does, but not on letting go of a key', () => {
+    const game = Game.newRun('adbreak');
+    attachAdBreak(game);
+    const me = leaderOf(game.state);
+    adBreak.value = true;
+    game.dispatch({ type: 'ClearMoveIntent', actorId: me.id });
+    game.dispatch({ type: 'CancelTravel', actorId: me.id });
+    expect(adBreak.value).toBe(true);
+    game.dispatch({ type: 'ToggleSneak', actorId: me.id });
+    expect(adBreak.value).toBe(false);
+    expect(me.sneaking).toBe(true);
+  });
+
+  it('tells a new player about it', () => {
+    expect(TIPS.some((t) => t.id === 'break' && /Space/.test(t.text))).toBe(true);
   });
 });
