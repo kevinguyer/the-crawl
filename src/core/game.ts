@@ -47,6 +47,7 @@ import { dropItem, equipItem, unequipItem, useItem } from '../sim/items';
 import { makeItem, rollBox, rollConsumable, rollFloorGear, rollGear } from '../sim/loot';
 import { stepMobs, updateSightings } from '../sim/mobs';
 import { travelPath } from '../sim/path';
+import { bagOrPile, lootScrap, lootSell, pileTake, sellPile } from '../sim/pile';
 import { buyItem, expandBag, identifyItem, leaveShop, refitItem, rest, sellItem, tinkerItem, visitShop } from '../sim/services';
 import { checkFanBoxes, flushShow, liquidationMs, mutator, newShow, resetForFloor, stepShow, trackShow, warningMs } from '../sim/show';
 import { DEV_PAUSE_REASON, type Command } from './commands';
@@ -524,6 +525,8 @@ export class Game implements Host {
         const rule = mutatorDef(voteWinner(im.options)?.id);
         s.show.mutator = rule?.id ?? null;
         const nudged = rule !== undefined && im.nudged === rule.id;
+        // Nothing on the pile comes down the stairs: it is sold where it lies.
+        sellPile(this, 'left');
         buildFloor(s, im.fromDepth + 1);
         this.emitFloorEntered();
         // Surviving a floor is worth a little more room to carry things.
@@ -584,6 +587,18 @@ export class Game implements Host {
       case 'OpenAllBoxes':
         // Outside a safe room only an Estate Box opens; stop quietly once those are gone.
         for (let n = 0; n < 200 && (s.inSafeRoom || n === 0 || s.party.boxes.some((b) => b.source === 'estate')) && this.openBox(); n++);
+        return;
+      case 'PileTake':
+        pileTake(this, cmd.actorId, cmd.uid);
+        return;
+      case 'LootSell':
+        lootSell(this, cmd.actorId, cmd.uid);
+        return;
+      case 'LootScrap':
+        lootScrap(this, cmd.actorId, cmd.uid);
+        return;
+      case 'SellPile':
+        if (s.mode === 'explore') sellPile(this, 'asked');
         return;
       case 'NewRun': {
         this.state = createRunState(cmd.seed, cmd.legacy);
@@ -1116,13 +1131,17 @@ export class Game implements Host {
     const contents = rollBox(new Rng(s.rng.loot), box, () => s.nextItemUid++, owned);
     s.party.credits += contents.credits;
     s.stats.boxesOpened++;
-    for (const item of contents.items) this.giveItem(a, { ...item });
+    // What does not fit goes on the pile, not on the floor.
+    let piled = 0;
+    for (const item of contents.items) if (!bagOrPile(s, a, { ...item })) piled++;
+    recompute(a);
     this.events.emit({
       type: 'BoxOpened',
       box,
       items: contents.items,
       credits: contents.credits,
       remaining: s.party.boxes.length,
+      piled,
     });
     return true;
   }

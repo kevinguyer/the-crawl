@@ -744,6 +744,67 @@ pre.devconsole-in {
   border-left-width: 3px;
   background: #0a0e0c;
 }
+.loot-tally {
+  margin-left: auto;
+  display: flex;
+  gap: 14px;
+}
+.loot-where.bad,
+.loot-tally .bad {
+  color: var(--red);
+}
+.loot-pile {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--red, #d9534f);
+  background: #120a0a;
+}
+.loot-pile h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 4px;
+}
+.loot-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  cursor: pointer;
+}
+.loot-line:hover {
+  background: #101713;
+}
+.loot-where {
+  flex: 0 0 38px;
+  font-size: 11px;
+}
+.loot-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.loot-actions {
+  display: flex;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.btn.small {
+  padding: 1px 7px;
+  font-size: 12px;
+}
+.loot-row.gone .loot-name {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.loot-cards {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 4px 0 8px 46px;
+}
+.loot-cards .item-card {
+  flex: 1 1 260px;
+}
 .box-reveal ul {
   margin: 4px 0 0;
   padding-left: 18px;

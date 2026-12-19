@@ -28,6 +28,11 @@ export type Command =
   /** Open the oldest unopened box. Only works in a safe room. */
   | { type: 'OpenBox' }
   | { type: 'OpenAllBoxes' }
+  /** The box screen: move something off the pile into the bag, or turn something from the pile or the bag into credits or scrap. */
+  | { type: 'PileTake'; actorId: ActorId; uid: number }
+  | { type: 'LootSell'; actorId: ActorId; uid: number }
+  | { type: 'LootScrap'; actorId: ActorId; uid: number }
+  | { type: 'SellPile' }
   /** Safe room: restore hit points. Once per safe room. */
   | { type: 'Rest'; actorId: ActorId }
   /** Safe room: look at what the shop has. */

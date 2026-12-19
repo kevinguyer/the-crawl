@@ -10,6 +10,7 @@ import { TIERS, leaderOf, type Actor, type Box, type Tier } from '../src/core/ty
 import { generateFloor } from '../src/gen/floorGen';
 import { startCombat } from '../src/sim/combat';
 import { rollBox, rollGear, tierRank } from '../src/sim/loot';
+import { bagSize } from '../src/sim/traits';
 import { give, passTurn, record, run, spawn, untilPartyTurn, useArt, wear } from './helpers';
 
 const of = <T extends GameEvent['type']>(events: GameEvent[], type: T) =>
@@ -152,18 +153,17 @@ describe('boxes', () => {
     expect(game.state.achievements.earned).toContain('unboxing');
   });
 
-  it('open all at once, and what does not fit lands at your feet', () => {
+  it('open all at once, and what does not fit goes on the pile, not the floor', () => {
     const { game, me, events } = setup(WITH_SAFE);
-    for (let i = 0; i < 15; i++) give(game, 'chair_leg');
+    while (me.inventory.length < bagSize(me) - 1) give(game, 'chair_leg');
     for (let i = 0; i < 4; i++) game.dispatch({ type: 'DevGiveBox', tier: 'prime' });
     walkTo(game, 13, 2);
     game.dispatch({ type: 'OpenAllBoxes' });
     expect(of(events, 'BoxOpened')).toHaveLength(4);
     expect(game.state.party.boxes.every((b) => b.reason !== 'Developer generosity')).toBe(true);
-    expect(me.inventory.length).toBeLessThanOrEqual(16);
-    const spilled = game.state.floor.pickups.filter((p) => p.kind === 'item');
-    expect(spilled.length).toBeGreaterThan(0);
-    expect(spilled.every((p) => p.pos.x === me.pos.x && p.pos.y === me.pos.y)).toBe(true);
+    expect(me.inventory.length).toBeLessThanOrEqual(bagSize(me));
+    expect(game.state.floor.pickups.filter((p) => p.kind === 'item')).toHaveLength(0);
+    expect(game.state.party.pile!.length).toBeGreaterThan(0);
     expect(game.state.party.credits).toBeGreaterThan(0);
   });
 

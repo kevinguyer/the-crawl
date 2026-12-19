@@ -162,7 +162,11 @@ export type GameEvent =
   | { type: 'ClockAdjusted'; deltaMs: number; reason: string }
   | { type: 'StairwellPlaced'; at: Vec2 }
   | { type: 'BoxAwarded'; box: Box }
-  | { type: 'BoxOpened'; box: Box; items: ItemInstance[]; credits: number; remaining: number }
+  /** `piled` is how many of the items did not fit in the bag and went on the pile. */
+  | { type: 'BoxOpened'; box: Box; items: ItemInstance[]; credits: number; remaining: number; piled?: number }
+  | { type: 'PileTaken'; actorId: ActorId; item: ItemInstance }
+  /** Everything on the pile went for credits: because the player said so, or because the party left the floor. */
+  | { type: 'PileSold'; count: number; credits: number; why: 'asked' | 'left' }
   | { type: 'BoxesVoided'; count: number; reason: string }
   | { type: 'AchievementEarned'; id: string; name: string; desc: string; tier: Tier }
   | { type: 'SafeRoomEntered'; actorId: ActorId }

@@ -1,17 +1,84 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { ACHIEVEMENTS } from '../content/achievements';
 import { BOX_SOURCES } from '../content/boxes';
-import { TIER_COLORS, TIER_NAMES } from '../content/items';
+import { itemDef, KIND_NAMES, TIER_COLORS, TIER_NAMES } from '../content/items';
 import type { Game } from '../core/game';
-import { ItemName } from './InventoryPanel';
+import { leaderOf, type Actor, type ItemInstance } from '../core/types';
+import { scrapValue } from '../sim/crafting';
+import { slotFor } from '../sim/gear';
+import { sellPrice } from '../sim/services';
+import { bagSize } from '../sim/traits';
+import { Card, ItemName } from './InventoryPanel';
 import { boxReveals, gameVersion, profile } from './signals';
 
-/** The box queue and what came out of the last few (docs/PRD.md section 5.9). */
+/**
+ * One thing out of a box, wherever it has ended up, and what can be done with it from here: take it off
+ * the pile, put it on, sell it or scrap it. Click the name to read the item (and what it would replace).
+ */
+function LootRow({ game, a, shown, open, toggle }: { game: Game; a: Actor; shown: ItemInstance; open: boolean; toggle: () => void }) {
+  const s = game.state;
+  const piled = (s.party.pile ?? []).find((it) => it.uid === shown.uid);
+  const bagged = a.inventory.find((it) => it.uid === shown.uid);
+  const item = piled ?? bagged;
+  const def = itemDef(shown.defId);
+  const worn = Object.values(a.equipment).some((it) => it?.uid === shown.uid);
+  // A consumable that topped up a stack is in the bag, but no longer as a thing of its own.
+  const merged = !item && !worn && def.kind === 'consumable' && a.inventory.some((it) => it.defId === shown.defId);
+  const slot = item && !item.unidentified ? slotFor(a, item) : null;
+  const replaces = slot ? a.equipment[slot] : undefined;
+  const can = !!item && s.mode === 'explore' && (!!piled || s.inSafeRoom) && !def.bound;
+  const act = (type: 'PileTake' | 'LootSell' | 'LootScrap' | 'EquipItem') => (e: Event) => {
+    e.stopPropagation();
+    if (item) game.dispatch({ type, actorId: a.id, uid: item.uid });
+  };
+  return (
+    <div class={`loot-row${open ? ' open' : ''}${item || worn || merged ? '' : ' gone'}`}>
+      <div class="loot-line" onClick={toggle}>
+        <span class={`loot-where ${piled ? 'bad' : 'dim'}`}>{piled ? 'PILE' : worn ? 'worn' : bagged || merged ? 'bag' : 'gone'}</span>
+        <span class="loot-name">
+          <ItemName item={item ?? shown} /> <span class="dim small">{KIND_NAMES[def.kind]}</span>
+        </span>
+        {item && (
+          <span class="loot-actions">
+            {piled && (
+              <button class="btn small" disabled={a.inventory.length >= bagSize(a) && def.kind !== 'consumable'} onClick={act('PileTake')}>
+                Take
+              </button>
+            )}
+            {bagged && slot && s.mode === 'explore' && (
+              <button class="btn small" onClick={act('EquipItem')}>
+                Wear
+              </button>
+            )}
+            <button class="btn small" disabled={!can} onClick={act('LootSell')}>
+              Sell {sellPrice(item, a)} cr
+            </button>
+            <button class="btn small" disabled={!can} onClick={act('LootScrap')}>
+              Scrap {scrapValue(a, item)}
+            </button>
+          </span>
+        )}
+      </div>
+      {open && (
+        <div class="loot-cards">
+          <Card item={item ?? shown} />
+          {replaces && replaces.uid !== shown.uid && <Card item={replaces} title="Wearing now" />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The box queue, what came out of the last few, and the pile of what did not fit (docs/PRD.md section 5.9). */
 export function BoxesBody({ game }: { game: Game }) {
   gameVersion.value;
   const s = game.state;
   const boxes = s.party.boxes;
   const reveals = boxReveals.value;
+  const a = leaderOf(s);
+  const pile = s.party.pile ?? [];
+  const [open, setOpen] = useState<number | null>(null);
+  const row = (it: ItemInstance) => <LootRow key={it.uid} game={game} a={a} shown={it} open={open === it.uid} toggle={() => setOpen(open === it.uid ? null : it.uid)} />;
   // An Estate Box is the one kind that opens anywhere.
   const estate = boxes.some((b) => b.source === 'estate');
   const canOpen = (s.inSafeRoom || estate) && s.mode === 'explore' && boxes.length > 0;
@@ -45,7 +112,26 @@ export function BoxesBody({ game }: { game: Game }) {
         <button class="btn" disabled={!canOpen} onClick={() => game.dispatch({ type: 'OpenAllBoxes' })}>
           <span class="key">Shift+Enter</span> Open all
         </button>
+        <span class="loot-tally">
+          <span class={a.inventory.length >= bagSize(a) ? 'bad' : ''}>
+            BAG {a.inventory.length}/{bagSize(a)}
+          </span>
+          <span class="credits">CREDITS {s.party.credits}</span>
+          <span>SCRAP {s.party.scrap}</span>
+        </span>
       </div>
+      {pile.length > 0 && (
+        <div class="loot-pile">
+          <h3>
+            DID NOT FIT: {pile.length} ON THE PILE
+            <button class="btn small" disabled={s.mode !== 'explore'} onClick={() => game.dispatch({ type: 'SellPile' })}>
+              Sell the lot ({pile.reduce((n, it) => n + sellPrice(it, a), 0)} cr)
+            </button>
+          </h3>
+          <div class="dim small">Held for you, not lost. Take, sell or scrap each one. Anything still here when you leave the floor is sold for you.</div>
+          {pile.map(row)}
+        </div>
+      )}
       {boxes.length > 0 && (
         <div class="box-queue">
           {boxes.map((box, n) => (
@@ -64,20 +150,16 @@ export function BoxesBody({ game }: { game: Game }) {
           ))}
         </div>
       )}
-      {reveals.length > 0 && <h3>JUST OPENED</h3>}
+      {reveals.length > 0 && <h3>JUST OPENED <span class="dim small">click a name to read it; sell and scrap work on anything here while you are in a safe room</span></h3>}
       {reveals.map((r) => (
         <div key={r.id} class="box-reveal" style={{ borderColor: TIER_COLORS[r.box.tier] }}>
           <div style={{ color: TIER_COLORS[r.box.tier] }}>
             {TIER_NAMES[r.box.tier]} {BOX_SOURCES[r.box.source].name.toLowerCase()} <span class="dim">for "{r.box.reason}"</span>
           </div>
-          <ul>
-            {r.items.map((it) => (
-              <li key={it.uid}>
-                <ItemName item={it} />
-              </li>
-            ))}
-            {r.credits > 0 && <li class="credits">{r.credits} credits</li>}
-          </ul>
+          <div class="loot-list">
+            {r.items.map(row)}
+            {r.credits > 0 && <div class="credits">{r.credits} credits</div>}
+          </div>
           {r.comment && <div class="item-flavour">BARKER: "{r.comment}"</div>}
         </div>
       ))}

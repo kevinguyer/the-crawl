@@ -143,7 +143,7 @@ export function attachLog(game: Game): () => void {
       case 'BoxOpened': {
         const parts = e.items.map(stack);
         if (e.credits > 0) parts.push(`${e.credits} credits`);
-        pushLog('loot', `${TIER_NAMES[e.box.tier]} box opened: ${parts.join(', ')}.`);
+        pushLog('loot', `${TIER_NAMES[e.box.tier]} box opened: ${parts.join(', ')}.${e.piled ? ` Bag full: ${e.piled} on the pile, to take, sell or scrap from the box screen.` : ''}`);
         boxReveals.value = [{ id: nextId++, box: e.box, items: e.items, credits: e.credits, comment: null }, ...boxReveals.value].slice(0, 12);
         break;
       }
@@ -206,6 +206,12 @@ export function attachLog(game: Game): () => void {
         break;
       case 'ItemRefitted':
         pushLog('loot', `Refitted: ${itemName(e.item)} is now made for floor ${e.item.level}. ${e.cost} credits.`);
+        break;
+      case 'PileTaken':
+        pushLog('loot', `Off the pile and into the bag: ${stack(e.item)}.`);
+        break;
+      case 'PileSold':
+        pushLog('system', e.why === 'left' ? `Left on the pile: ${e.count} thing${e.count === 1 ? '' : 's'}, sold for you at ${e.credits} credits. You are welcome.` : `Pile sold: ${e.count} thing${e.count === 1 ? '' : 's'} for ${e.credits} credits.`);
         break;
       case 'BagGrew':
         pushLog('loot', e.why === 'floor' ? `Your bag holds ${e.slots} more: ${e.size} slots now. Survivors get luggage.` : `Bag let out by ${e.slots}: ${e.size} slots now. ${e.cost} credits.`);

@@ -307,6 +307,8 @@ export interface Party {
   /** Key ids held for the current floor. Weightless, separate from inventory. */
   keyRing: string[];
   sponsor: SponsorDeal | null;
+  /** Out of a box and too much for the bag: held until taken, sold or scrapped (sim/pile.ts). */
+  pile?: ItemInstance[];
   /** Times a workbench has let the bag out. Each one costs more than the last. */
   bagUpgrades?: number;
   /** Salvage, spent at workbenches. */

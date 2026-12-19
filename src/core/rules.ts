@@ -75,8 +75,8 @@ export const REBRAND_DEPTH = 3;
 
 // --- Gear and boxes (docs/PRD.md sections 5.8 and 5.9) ---
 
-/** Bag slots. A stack of consumables takes one. Stand-in for a weight limit until Might exists (M5). */
-export const BAG_SLOTS = 16;
+/** Bag slots to start with. A stack of consumables takes one. Roomy on purpose: loot is the fun part. */
+export const BAG_SLOTS = 40;
 /** Bag slots for every floor survived. */
 export const BAG_PER_FLOOR = 2;
 /** Points of Might over the starting five that carry one more bag slot. */

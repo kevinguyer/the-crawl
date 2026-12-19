@@ -614,3 +614,49 @@ describe('a bigger bag', () => {
     expect(game.state.party.credits).toBe(credits - BAG_UPGRADE_PRICE - 2 * BAG_UPGRADE_PRICE);
   });
 });
+
+describe('the pile', () => {
+  it('holds what a box gives that the bag cannot, to take, sell or scrap, and sells the rest on the way down', () => {
+    const game = Game.newRun('pile');
+    const events = record(game);
+    const me = leaderOf(game.state);
+    const s = game.state;
+    const room = s.floor.rooms.find((r) => r.kind === 'safe')!;
+    game.dispatch({ type: 'DevTeleport', actorId: me.id, x: room.x + 1, y: room.y + 1 });
+    game.tick(50);
+    while (me.inventory.length < bagSize(me)) give(game, 'chair_leg');
+    const onFloor = s.floor.pickups.length;
+    for (let n = 0; n < 4; n++) game.dispatch({ type: 'DevGiveBox', tier: 'select' });
+    game.dispatch({ type: 'OpenAllBoxes' });
+    // Nothing went on the floor, and nothing was lost.
+    expect(s.floor.pickups).toHaveLength(onFloor);
+    const gear = (s.party.pile ?? []).filter((it) => it.qty === 1);
+    expect(gear.length).toBeGreaterThanOrEqual(3);
+    expect(of(events, 'BoxOpened').reduce((n, e) => n + (e.piled ?? 0), 0)).toBe(s.party.pile!.length);
+
+    // Full bag: nothing can be taken until something goes.
+    const [first, second, third] = gear;
+    game.dispatch({ type: 'PileTake', actorId: me.id, uid: first!.uid });
+    expect(s.party.pile).toContain(first);
+    const credits = s.party.credits;
+    game.dispatch({ type: 'LootSell', actorId: me.id, uid: me.inventory[0]!.uid });
+    expect(s.party.credits).toBeGreaterThan(credits);
+    game.dispatch({ type: 'PileTake', actorId: me.id, uid: first!.uid });
+    expect(me.inventory).toContain(first);
+    expect(s.party.pile).not.toContain(first);
+
+    const scrap = s.party.scrap;
+    game.dispatch({ type: 'LootScrap', actorId: me.id, uid: second!.uid });
+    expect(s.party.scrap).toBeGreaterThan(scrap);
+    expect(s.party.pile).not.toContain(second);
+
+    // What is left is sold when the party goes down.
+    expect(s.party.pile).toContain(third);
+    const before = s.party.credits;
+    game.dispatch({ type: 'DevIntermission' });
+    game.dispatch({ type: 'Continue' });
+    expect(game.state.party.pile).toEqual([]);
+    expect(game.state.party.credits).toBeGreaterThan(before);
+    expect(of(events, 'PileSold')[0]!.why).toBe('left');
+  });
+});
