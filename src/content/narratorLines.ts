@@ -101,7 +101,12 @@ export type NarratorMoment =
   | 'strayFound'
   | 'petAdopted'
   | 'petDown'
-  | 'petFans';
+  | 'petFans'
+  | 'pollOpen'
+  | 'pollGift'
+  | 'pollNasty'
+  | 'pollClock'
+  | 'pollLeaned';
 
 export interface NarratorLine {
   moment: NarratorMoment;

@@ -33,6 +33,9 @@ export type Command =
   | { type: 'LootSell'; actorId: ActorId; uid: number }
   | { type: 'LootScrap'; actorId: ActorId; uid: number }
   | { type: 'SellPile' }
+  /** Put your followers behind one option of the vote that is open. Once a vote. */
+  | { type: 'PollLean'; optionId: string }
+  | { type: 'DevPoll' }
   /** Take on the stray the leader is standing next to. */
   | { type: 'AdoptStray'; actorId: ActorId }
   /** Put a necklace from the bag on the companion (it gives back the one it had), or take its one off. */

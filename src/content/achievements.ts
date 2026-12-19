@@ -1087,6 +1087,116 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     ],
     on: (e) => e.type === 'BoxOpened' && e.box.source === 'estate',
   },
+  // ------------------------------------------------------------ the other crawlers
+  {
+    id: 'networking', name: 'Networking', desc: 'Buy something from another crawler.', tier: 'scrap',
+    lines: [
+      'New achievement! Networking! You bought something out of a stranger\'s pockets in a murder basement. It is probably fine. Scrap box.',
+      'Networking! Commerce between contestants, {crawler}. Heart-warming. They marked it up, by the way. They always mark it up.',
+      'New achievement: Networking! You made a friend. A friend who sells. That is the only kind you can afford down here.',
+    ],
+    on: (e) => e.type === 'RivalDeal' && e.deal === 'buy',
+  },
+  {
+    id: 'photo_finish', name: 'Photo Finish', desc: 'Win a bet with a racer: reach the stairwell first.', tier: 'stock',
+    lines: [
+      'New achievement! Photo Finish! You beat a professional runner down a hole. They are furious. The bookies are furious. I am delighted. Stock box.',
+      'Photo Finish! First to the stairs, {crawler}, and paid double for it. Turns out you can move when there is money in it.',
+      'New achievement: Photo Finish! You won the race. Do not get cocky. They were carrying an injury, and by injury I mean a hangover.',
+    ],
+    on: (e) => e.type === 'RaceWon',
+  },
+  {
+    id: 'protection_racket', name: 'Protection Racket', desc: 'Pay another crawler to leave you alone.', tier: 'scrap',
+    lines: [
+      'New achievement! Protection Racket! You paid them not to kill you. That is not a deal, {crawler}, that is a subscription.',
+      'Protection Racket! Money changed hands and nobody got stabbed. Very grown-up. Very boring. Scrap box, you coward.',
+      'New achievement: Protection Racket! Paid up like a good little victim. They will be back next floor, and the price goes up.',
+    ],
+    on: (e) => e.type === 'RivalDeal' && e.deal === 'pay',
+  },
+  {
+    id: 'colleague_down', name: 'Creative Differences', desc: 'Kill another crawler.', tier: 'stock',
+    lines: [
+      'New achievement! Creative Differences! You killed a colleague. Their followers are yours now. Well, some of them. The ones without taste. Stock box.',
+      'Creative Differences! One fewer contestant, {crawler}. Their agent is on the phone already. Not crying. Renegotiating.',
+      'New achievement: Creative Differences! You murdered a fellow crawler on live television and the ratings went UP. What a business. What a fucking business.',
+    ],
+    on: (e) => e.type === 'RivalKilled',
+  },
+  {
+    id: 'unprovoked', name: 'Unprovoked', desc: 'Kill another crawler who had done nothing to you.', tier: 'stock', hidden: true,
+    lines: [
+      'New achievement! Unprovoked! They had done nothing, {crawler}. Nothing! They were just standing there. Word gets around, you know. Prices are going up.',
+      'Unprovoked! Cold blood. No warning. No reason. The traders have all heard, and they have all added fifty percent.',
+      'New achievement: Unprovoked! You killed somebody for the crime of being nearby. The audience loved it. Everybody else you meet will not.',
+    ],
+    on: (e) => e.type === 'RivalKilled' && e.wronged,
+  },
+  {
+    id: 'downsizing', name: 'Downsizing', desc: 'Kill 3 other crawlers in one run.', tier: 'select',
+    lines: [
+      'New achievement! Downsizing! Three contestants dead by your hand. We only cast six! You are eating the show, {crawler}. Select box.',
+      'Downsizing! That is the third. Casting has asked me to ask you, politely, to stop fucking doing that.',
+      'New achievement: Downsizing! Three of your colleagues, gone. The season was meant to have a storyline. Now it just has you.',
+    ],
+    on: (e, c) => e.type === 'RivalKilled' && c.n('run:rivalKills') >= 3,
+  },
+  // ------------------------------------------------------------ the companion
+  {
+    id: 'finders_keepers', name: 'Finders Keepers', desc: 'Take on a stray.', tier: 'stock',
+    lines: [
+      'New achievement! Finders Keepers! You have a pet. The audience has a new favourite, and I will give you one guess which of you it is. Stock box.',
+      'Finders Keepers! It followed you home, {crawler}, and home is a death maze. Congratulations to you both.',
+      'New achievement: Finders Keepers! A stray no more. It has you now. God help it.',
+    ],
+    on: (e) => e.type === 'CompanionAdopted',
+  },
+  {
+    id: 'accessorise', name: 'Accessorise', desc: 'Put a necklace on your companion.', tier: 'scrap',
+    lines: [
+      'New achievement! Accessorise! You put jewellery on an animal. It looks better on them than it ever did on you. Scrap box.',
+      'Accessorise! A little something round the neck. Chat is screaming. Chat wants a hat next. There is no hat, chat.',
+      'New achievement: Accessorise! Dressed up your pet, {crawler}. That is the most care I have seen you take over anything.',
+    ],
+    on: (e) => e.type === 'CompanionCollar' && e.item !== null,
+  },
+  {
+    id: 'second_billing', name: 'Second Billing', desc: 'Have your companion\'s fan club send a box.', tier: 'stock',
+    lines: [
+      'New achievement! Second Billing! Your pet has its own fan club, and they have sent a box. Read the label, {crawler}. Your name is not on it.',
+      'Second Billing! The pet gets fan mail now. Real mail. From real fans. You are the opening act in your own show.',
+      'New achievement: Second Billing! Out-earned by your own sidekick. It happens to the best of us. It has also happened to you.',
+    ],
+    on: (e) => e.type === 'CompanionFans',
+  },
+  {
+    id: 'star_of_the_show', name: 'Star of the Show', desc: 'Reach bond 3 with your companion.', tier: 'select',
+    lines: [
+      'New achievement! Star of the Show! Three boxes from the fan club. Your pet is a bigger name than you are, {crawler}. Select box. For the pet.',
+      'Star of the Show! Bond three. It is tougher, it is meaner, and it has a merchandise deal. You have a box. Enjoy your box.',
+      'New achievement: Star of the Show! The network would like to discuss a spin-off. You are not in it.',
+    ],
+    on: (e) => e.type === 'CompanionFans' && e.bond >= 3,
+  },
+  {
+    id: 'bad_owner', name: 'Bad Owner', desc: 'Let your companion get knocked out.', tier: 'scrap', hidden: true,
+    lines: [
+      'New achievement! Bad Owner! Your pet is out cold and it is your fault. Everybody saw. Everybody. Here is a Scrap box. I hope it is empty.',
+      'Bad Owner! One job, {crawler}. One. Keep the small one alive. And look at it. Look at what you did.',
+      'New achievement: Bad Owner! It took a beating that was meant for you. It will forgive you. I will not.',
+    ],
+    on: (e) => e.type === 'CompanionDown',
+  },
+  {
+    id: 'not_a_pet_person', name: 'Not a Pet Person', desc: 'Reach floor 4 without taking on a stray.', tier: 'scrap', hidden: true,
+    lines: [
+      'New achievement! Not a Pet Person! Two floors of strays, and you walked past both. They looked right at you, {crawler}. You monster.',
+      'Not a Pet Person! No pet. Still no pet. The audience keeps asking and I keep having to tell them you are just like this.',
+      'New achievement: Not a Pet Person! Alone by choice. Scrap box. Nobody to share it with. Just how you like it, apparently.',
+    ],
+    on: (e, c) => e.type === 'FloorEntered' && e.depth >= 4 && !c.s.party.companion,
+  },
 ];
 
 const BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));

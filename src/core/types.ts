@@ -300,6 +300,18 @@ export interface SponsorDeal {
   boxes: number;
 }
 
+/** A vote the audience is holding right now (docs/PRD.md section 5.18). */
+export interface PollState {
+  /** One kind thing, one cruel thing and one to do with the clock, by id in content/polls.ts. */
+  options: { id: string; points: number }[];
+  /** Floor time until the lines close. */
+  leftMs: number;
+  /** The option the crawler's followers were put behind, once it has been done. */
+  leaned: string | null;
+  /** Points those followers are worth. */
+  lean: number;
+}
+
 /** The party's companion. Its actor comes and goes (it can be knocked out); this is what lasts. */
 export interface CompanionState {
   defId: string;
@@ -718,6 +730,12 @@ export interface GameState {
   rng: Record<RngStream, RngState>;
   /** The other crawlers in this season, and the dice that decide what happens to them. */
   rivals?: RivalState[];
+  poll?: PollState | null;
+  /** Floor time until the next vote opens, and how many this floor has had. */
+  pollInMs?: number;
+  pollsRun?: number;
+  /** The audience has had the lights turned off: time left. */
+  blackoutMs?: number;
   rivalRng?: RngState;
 }
 

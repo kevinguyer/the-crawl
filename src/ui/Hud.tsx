@@ -30,6 +30,7 @@ import { ServicesBody } from './ServicesPanel';
 import { FeedBody, ShowSection } from './ShowPanels';
 import { RivalBody } from './RivalPanel';
 import { CompanionBody } from './CompanionPanel';
+import { Ballot, VoteBody } from './PollPanel';
 import { companionActor, companionOf } from '../sim/companion';
 import { RIVAL_KIND_NAMES, rivalDef } from '../content/rivals';
 import { activePanel, adBreak, aiming, gameVersion, hoverTile, logEntries, runEnd, viewerTick, worldStopped, type PanelId } from './signals';
@@ -350,6 +351,7 @@ export function SidePanels({ game }: { game: Game }) {
     <div class={`side${inCombat ? ' fighting' : ''}`}>
       {/* Everything above NEARBY scrolls if it has to; NEARBY and the counts under it always have their room. */}
       <div class="side-top">
+      <Ballot game={game} />
       <section class="panel">
         <h2>CRAWLER</h2>
         <div class="crawler-name">
@@ -552,6 +554,9 @@ function HelpBody({ game, devEnabled }: { game: Game; devEnabled: boolean }) {
     ['The Rebrand', 'After floor 3: pick 1 of 4 species and 1 of 4 classes, offered by how you have played. Permanent.'],
     ['Safe rooms (outlined floor)', 'The clock stops, nothing hostile can come in, and boxes can be opened. Stepping in ends a fight.'],
     ['B', 'Boxes. Achievements, fans and sponsors pay out in boxes; they only open in a safe room and are lost if you die.'],
+    ['Other crawlers (@)', 'Walk into one to talk: traders sell, racers bet, predators want paying or fighting. Walk into them again to squeeze past.'],
+    ['H', 'Companion. From floor 2 there is a stray near where you come in. Walk into it to take it on: it follows, and fights without being told.'],
+    ['V', 'The phone-in. A few times a floor the audience votes on what happens to you. Kills win them over; your followers can lean on it once, with 1, 2 or 3.'],
     ['E', 'Services, in a safe room: a shop (stock never refreshes), a workbench (identify, refit, tinker, craft) and one rest per room'],
     ['Unidentified gear', 'Found from floor 2. Put it on to find out the hard way, or identify it for nothing at a workbench.'],
     ['Viewers and hype', 'Spectacle brings viewers; repetition, standing about and hiding lose them. Hype multiplies gains.'],
@@ -647,7 +652,7 @@ function KeyRingBody({ game }: { game: Game }) {
 export function PanelModal({ game, devEnabled }: { game: Game; devEnabled: boolean }) {
   const panel = activePanel.value;
   if (!panel) return null;
-  const title = panel === 'rival' ? 'Another Crawler' : panel === 'memorial' ? 'Memorial Wall' : (MENU.find((m) => m.panel === panel)?.label ?? panel);
+  const title = panel === 'rival' ? 'Another Crawler' : panel === 'vote' ? 'The Phone-In' : panel === 'memorial' ? 'Memorial Wall' : (MENU.find((m) => m.panel === panel)?.label ?? panel);
   return (
     <div class="modal-backdrop" onClick={() => (activePanel.value = null)}>
       <div class={`modal${panel === 'inventory' || panel === 'services' || panel === 'rival' || panel === 'companion' || panel === 'feed' || panel === 'character' || panel === 'abilities' || panel === 'options' ? ' modal-wide' : ''}`} onClick={(e) => e.stopPropagation()}>
@@ -675,6 +680,7 @@ export function PanelModal({ game, devEnabled }: { game: Game; devEnabled: boole
           {panel === 'feed' && <FeedBody game={game} />}
           {panel === 'rival' && <RivalBody game={game} />}
           {panel === 'companion' && <CompanionBody game={game} />}
+          {panel === 'vote' && <VoteBody game={game} />}
           {panel === 'achievements' && <TrophyBody game={game} />}
           {panel === 'log' && (
             <div class="log log-full">

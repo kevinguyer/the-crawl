@@ -18,6 +18,7 @@ export type PanelId =
   | 'services'
   | 'rival'
   | 'companion'
+  | 'vote'
   | 'log'
   | 'memorial'
   | 'options'

@@ -48,6 +48,8 @@ import { makeItem, rollBox, rollConsumable, rollFloorGear, rollGear } from '../s
 import { stepMobs, updateSightings } from '../sim/mobs';
 import { travelPath } from '../sim/path';
 import { onRivalKilled, placeRivals, rivalBet, rivalBuy, rivalFight, rivalPay, rivalSwap, rivalTip, settleRivals, stepRivals, swapPlaces } from '../sim/rivals';
+import type { MobDef } from '../content/mobs';
+import { BLACKOUT_RADIUS, leanPoll, resetPolls, stepPolls, trackPoll } from '../sim/polls';
 import { adoptStray, companionCollar, companionDown, companionFloor, companionKill, companionOf, stepCompanion } from '../sim/companion';
 import { bagOrPile, lootScrap, lootSell, pileTake, sellPile } from '../sim/pile';
 import { buyItem, expandBag, identifyItem, leaveShop, refitItem, rest, sellItem, tinkerItem, visitShop } from '../sim/services';
@@ -118,7 +120,9 @@ export function refreshFov(state: GameState): void {
   const f = state.floor;
   const leader = leaderOf(state);
   // Budget Cuts: somebody sold the lights.
-  const radius = mutatorDef(state.show.mutator)?.fov ?? FOV_RADIUS;
+  const lit = mutatorDef(state.show.mutator)?.fov ?? FOV_RADIUS;
+  // The audience can vote the lights off (sim/polls.ts).
+  const radius = (state.blackoutMs ?? 0) > 0 ? Math.min(lit, BLACKOUT_RADIUS) : lit;
   computeFov(f.tiles, f.width, f.height, leader.pos.x, leader.pos.y, radius, f.visible);
   for (let i = 0; i < f.visible.length; i++) {
     if (f.visible[i]) f.explored[i] = 1;
@@ -217,6 +221,7 @@ function buildFloor(state: GameState, depth: number): void {
     mutateMob(mob, rule);
     state.actors[id] = mob;
   }
+  resetPolls(state);
   // The other crawlers are already down here.
   placeRivals(state);
   // The companion comes too. If there is not one yet, there may be a stray.
@@ -296,6 +301,7 @@ export class Game implements Host {
     this.events.onAny((e) => trackAchievements(this.state, e));
     // The audience is watching too.
     this.events.onAny((e) => trackShow(this.state, e));
+    this.events.onAny((e) => trackPoll(this.state, e));
     // So is the floor.
     this.events.onAny((e) => trackTheme(this.state, e));
     // Achievements are worth experience as well as a box.
@@ -617,6 +623,15 @@ export class Game implements Host {
       case 'RivalSwap':
         rivalSwap(this, cmd.rivalId);
         return;
+      case 'PollLean':
+        leanPoll(this, cmd.optionId);
+        return;
+      case 'DevPoll':
+        if (s.mode === 'explore' && !s.poll) {
+          s.pollsRun = Math.min(s.pollsRun ?? 0, 2);
+          s.pollInMs = 0;
+        }
+        return;
       case 'AdoptStray':
         adoptStray(this, cmd.actorId);
         return;
@@ -904,6 +919,7 @@ export class Game implements Host {
     if (mode() === 'explore') stepRivals(this, dtMs);
     if (mode() === 'explore') this.stepClock(dtMs);
     if (mode() === 'explore') stepShow(s, dtMs);
+    if (mode() === 'explore') stepPolls(this, dtMs);
     if (mode() === 'explore') stepBuild(s, dtMs);
     // The floor's own rule keeps time too, except while the party is behind a safe room's door.
     if (mode() === 'explore' && !s.inSafeRoom) advanceTheme(this, dtMs);
@@ -1199,6 +1215,23 @@ export class Game implements Host {
       piled,
     });
     return true;
+  }
+
+  spawnMob(def: MobDef, pos: Vec2, group: number): Actor | null {
+    const s = this.state;
+    if (!inBounds(s.floor, pos.x, pos.y) || !WALKABLE[tileAt(s.floor, pos.x, pos.y)] || actorAt(s, pos.x, pos.y)) return null;
+    const id = `mob-${s.nextActorId++}`;
+    const mob = createMob(def, s.floor.depth, id, { ...pos }, 'guard', group);
+    dressMob(mob);
+    mutateMob(mob, mutator(s));
+    mob.noticeCooldownMs = 2500;
+    s.actors[id] = mob;
+    return mob;
+  }
+
+  refreshView(): void {
+    refreshFov(this.state);
+    this.events.emit({ type: 'StateChanged' });
   }
 
   adjustClock(deltaMs: number, reason: string): void {

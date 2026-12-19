@@ -689,4 +689,48 @@ export const MORE_LINES: [NarratorMoment, string[], string[]][] = [
     "Another box from the people who love {pet}. They enclosed a note. The note is about you. It is not kind.",
     "{pet} just got more popular, and tougher with it. You, {crawler}, got a box out of it. Know your place.",
   ]],
+
+  // ------------------------------------------------------------------ the phone-in
+  ['pollOpen', [], [
+    "The lines are open! Thirty seconds, viewers. Do we help this one, hurt this one, or just hurry them the hell up? Vote now.",
+    "It is phone-in time! You at home decide what happens next. Be kind. Or do not. Honestly, do not. Thirty seconds.",
+    "Voting is open! Three choices, one victim. {crawler}, I would start looking busy if I were you. They like a kill.",
+    "Fingers on buttons, everybody. Something nice, something nasty, or something to the clock. You have thirty seconds to ruin a day.",
+    "Stop what you are doing, {crawler}. Actually, do not. Keep doing it, and do it better. The audience is voting on you. Right now.",
+    "A vote! I love a vote. Democracy, but with consequences for exactly one person. The lines are open.",
+    "Here we go, viewers. The big board is up. Help, harm, or hurry. Thirty seconds and then I read out the damage.",
+    "The audience would like a word, {crawler}. Several million words, in fact, in the form of a vote. You have half a minute to charm them.",
+  ]],
+  ['pollGift', [], [
+    "The votes are in, and... oh. They were NICE to you. Disgusting. Enjoy it, {crawler}. It will not happen twice.",
+    "They chose to help! I do not know what is wrong with this audience today. Take the gift and say thank you.",
+    "Kindness wins! By a nose. A present for the crawler, from people who should frankly know better.",
+    "Well, look at that. They like you. Somebody check the phone lines, there has clearly been a fault.",
+    "The audience has spoken, and the audience has gone soft. Here you go, {crawler}. Do not spend it all on surviving.",
+    "A gift! From them! To you! I am as surprised as you are, and considerably more disappointed.",
+  ]],
+  ['pollNasty', [], [
+    "The votes are in, and they have chosen violence. Good. GOOD. Brace yourself, {crawler}. This is going to be shit for you.",
+    "Cruelty wins! It was never in doubt. I want you to know, {crawler}, that it was not personal. It was entertainment.",
+    "Oh, they went with the nasty one. Of course they did. Have you met them? Incoming, crawler.",
+    "The audience has spoken, and what it said was fuck that one in particular. Good luck down there.",
+    "They could have been kind. They looked at kind. They laughed. Here it comes, {crawler}.",
+    "And the winner is: suffering! Yours! Do try to make it look good, we are going to use the footage.",
+  ]],
+  ['pollClock', [], [
+    "The votes are in, and they want you to hurry up. Time off the clock, {crawler}. Move your arse.",
+    "They voted for the clock! Not help, not harm, just less of you. That is the coldest one, if you think about it.",
+    "The audience is bored of this floor and has decided you should be finished with it sooner. Tick tock.",
+    "Time flies when millions of strangers take it away from you. The clock just jumped, {crawler}. Run.",
+    "They chose the clock. They have places to be, apparently, and now so do you. Stairs. Go.",
+    "Less time! The people have asked for less time. I do not make the rules. I just enjoy them.",
+  ]],
+  ['pollLeaned', [], [
+    "Oh, {crawler} is begging. Look at that. Followers mobilised, dignity abandoned. We will see if it helps.",
+    "The crawler has asked their followers to fix the vote. That is cheating. I respect it enormously.",
+    "And a late surge from the crawler's own fans! Bought and paid for, every one. The board is moving.",
+    "{crawler} leans on the vote. Subtle as a brick. The fans do as they are told, bless their empty little heads.",
+    "Somebody is working the phones. The crawler's followers have piled in. Democracy never stood a chance.",
+    "A push from the fan club! You are allowed one of those, {crawler}. That was it. Hope you picked right.",
+  ]],
 ];

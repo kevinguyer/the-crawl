@@ -1843,3 +1843,92 @@ input:focus-visible,
   cursor: pointer;
   margin-top: 2px;
 }
+
+/* The phone-in: the audience's vote, in the side panel and in full. */
+.ballot-live {
+  cursor: pointer;
+  border: 1px solid var(--amber, #e3b341);
+  animation: ballot-pulse 1.6s ease-in-out infinite;
+}
+@keyframes ballot-pulse {
+  50% {
+    border-color: transparent;
+  }
+}
+.ballot-clock {
+  float: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.ballot-row {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 3px 0;
+  padding: 2px 6px;
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  min-height: 8px;
+}
+.ballot-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  opacity: 0.35;
+  transition: width 0.3s;
+}
+.kind-gift .ballot-fill {
+  background: #5fd38a;
+}
+.kind-nasty .ballot-fill {
+  background: #ff6b6b;
+}
+.kind-clock .ballot-fill {
+  background: #e3b341;
+}
+.ballot-name,
+.ballot-share {
+  position: relative;
+  font-size: 12px;
+}
+.ballot-row.leading .ballot-name,
+.vote-option.leading .vote-name {
+  font-weight: bold;
+  color: var(--text);
+}
+.vote-option {
+  margin: 10px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+}
+.vote-option.leading {
+  border-color: var(--text);
+}
+.vote-head {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.vote-kind {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+.kind-gift .vote-kind {
+  color: #5fd38a;
+}
+.kind-nasty .vote-kind {
+  color: #ff6b6b;
+}
+.kind-clock .vote-kind {
+  color: #e3b341;
+}
+.vote-share {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.vote-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}

@@ -378,7 +378,7 @@ export function rivalBuy(host: Host, rivalId: string, uid: number): void {
   if (entry.item.qty <= 0) at.r.stock = stock.filter((e) => e !== entry);
   else entry.item = { ...entry.item, uid: s.nextItemUid++ };
   recompute(at.me);
-  host.events.emit({ type: 'RivalDeal', rivalId, name: at.a.name, text: `Bought from ${at.def.handle} for ${price} credits.` });
+  host.events.emit({ type: 'RivalDeal', rivalId, name: at.a.name, deal: 'buy', text: `Bought from ${at.def.handle} for ${price} credits.` });
 }
 
 /** Mark a room as known, so it shows on the map. */
@@ -414,7 +414,7 @@ export function rivalTip(host: Host, rivalId: string): void {
     if (safe) revealRoom(s, safe);
     text = safe ? `${at.def.handle} draws you a map on the back of a receipt. The nearest safe room is on your map.` : `${at.def.handle} shrugs. No safe room they know of.`;
   }
-  host.events.emit({ type: 'RivalDeal', rivalId, name: at.a.name, text });
+  host.events.emit({ type: 'RivalDeal', rivalId, name: at.a.name, deal: 'tip', text });
 }
 
 export function betStake(s: GameState): number {
@@ -433,7 +433,7 @@ export function rivalBet(host: Host, rivalId: string): void {
   at.r.bet = stake;
   // A racer with money on it goes now.
   at.r.leaveAt = Math.min(at.r.leaveAt, elapsed(s) + 0.12);
-  host.events.emit({ type: 'RivalDeal', rivalId, name: at.a.name, text: `${stake} credits says you reach the stairwell before ${at.def.handle}. Double or nothing. They have already started running.` });
+  host.events.emit({ type: 'RivalDeal', rivalId, name: at.a.name, deal: 'bet', text: `${stake} credits says you reach the stairwell before ${at.def.handle}. Double or nothing. They have already started running.` });
 }
 
 export function bribeCost(s: GameState): number {
@@ -451,7 +451,7 @@ export function rivalPay(host: Host, rivalId: string): void {
   s.party.credits -= cost;
   at.r.paid = true;
   at.r.watchMs = 0;
-  host.events.emit({ type: 'RivalDeal', rivalId, name: at.a.name, text: `${cost} credits to ${at.def.handle}. You are somebody else's problem until the next floor.` });
+  host.events.emit({ type: 'RivalDeal', rivalId, name: at.a.name, deal: 'pay', text: `${cost} credits to ${at.def.handle}. You are somebody else's problem until the next floor.` });
 }
 
 /** Start it. */

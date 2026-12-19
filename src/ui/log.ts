@@ -11,6 +11,7 @@ import { itemName } from '../sim/gear';
 import { formatClock } from './format';
 import { bleep, settings } from './settings';
 import { mutatorDef } from '../content/mutators';
+import { pollChoice } from '../content/polls';
 import { sponsorDef } from '../content/sponsors';
 import { vendorDef } from '../content/vendors';
 import { eliteDef } from '../content/elites';
@@ -206,6 +207,21 @@ export function attachLog(game: Game): () => void {
         break;
       case 'ItemRefitted':
         pushLog('loot', `Refitted: ${itemName(e.item)} is now made for floor ${e.item.level}. ${e.cost} credits.`);
+        break;
+      case 'PollOpened':
+        pushLog('alert', `THE PHONE-IN: the audience is voting on what happens to you. ${e.options.map((id) => pollChoice(id)?.name).join(', or ')}. Thirty seconds. V to have a say.`);
+        pushFeed('vote', 'The lines are open. Vote now.');
+        break;
+      case 'PollLeaned':
+        pushLog('system', `Your followers pile in: +${e.points} points for "${e.name}".${e.changed ? ' That puts it in front.' : ''}`);
+        pushFeed('vote', `The crawler's followers pushed "${e.name}" by ${e.points} points.`);
+        break;
+      case 'PollClosed':
+        pushLog(e.kind === 'gift' ? 'good' : 'hurt', `THE VOTE: "${e.name}" wins with ${e.share}%. ${e.text}`);
+        pushFeed('vote', `Vote result: ${e.name}, ${e.share}%.${e.leaned ? ' The crawler had a hand in that.' : ''}`);
+        break;
+      case 'PollEffectOver':
+        if (e.id === 'blackout') pushLog('good', 'The lights come back on.');
         break;
       case 'StrayBumped':
         strayMet.value = e.actorId;

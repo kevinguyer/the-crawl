@@ -39,6 +39,7 @@ export const PANEL_KEYS: Record<string, PanelId> = {
   KeyT: 'achievements',
   KeyM: 'map',
   KeyH: 'companion',
+  KeyV: 'vote',
   KeyF: 'feed',
   KeyL: 'log',
   KeyO: 'options',
@@ -174,6 +175,12 @@ export function attachInput(game: Game, opts: { devEnabled: boolean }): () => vo
     if (panel) {
       e.preventDefault();
       activePanel.value = activePanel.value === panel ? null : panel;
+      return;
+    }
+    // The ballot: 1, 2 and 3 put your followers behind an option.
+    if (activePanel.value === 'vote' && /^Digit[123]$/.test(e.code)) {
+      const option = game.state.poll?.options[Number(e.code.slice(5)) - 1];
+      if (option && !e.repeat) game.dispatch({ type: 'PollLean', optionId: option.id });
       return;
     }
     // Panels sit over the map; movement waits until they are closed.

@@ -176,7 +176,12 @@ export type GameEvent =
   | { type: 'RivalDied'; rivalId: string; name: string; text: string }
   | { type: 'RivalDescended'; rivalId: string; name: string; first: boolean; bet: number }
   | { type: 'RaceWon'; rivalId: string; name: string; winnings: number }
-  | { type: 'RivalDeal'; rivalId: string; name: string; text: string }
+  | { type: 'RivalDeal'; rivalId: string; name: string; deal: 'buy' | 'tip' | 'bet' | 'pay'; text: string }
+  // --- The phone-in (sim/polls.ts) ---
+  | { type: 'PollOpened'; options: string[] }
+  | { type: 'PollLeaned'; id: string; name: string; points: number; changed: boolean }
+  | { type: 'PollClosed'; id: string; kind: 'gift' | 'nasty' | 'clock'; name: string; share: number; leaned: boolean; text: string }
+  | { type: 'PollEffectOver'; id: string }
   // --- The companion (sim/companion.ts) ---
   | { type: 'StrayBumped'; actorId: ActorId }
   | { type: 'StraySpotted'; actorId: ActorId; kind: string }

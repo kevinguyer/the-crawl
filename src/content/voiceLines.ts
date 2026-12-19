@@ -60,6 +60,11 @@ export const VOICED_MOMENTS: readonly NarratorMoment[] = [
   'mutator',
   'themeRule',
   'sponsorSigned',
+  'pollOpen',
+  'pollGift',
+  'pollNasty',
+  'pollClock',
+  'pollLeaned',
 ];
 
 export function voiceLines(): VoiceLine[] {

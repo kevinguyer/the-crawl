@@ -22,6 +22,7 @@ export { awardBox } from './boxes';
  *   turn:kills turn:blastKills
  *   run:windowShop run:spent run:sold run:bench run:requests run:sponsorBoxes
  *   run:bosses run:elites run:vents floor:breaches floor:litKills
+ *   run:rivalKills run:rivalBuys run:petDowns
  */
 
 interface Subject {
@@ -92,6 +93,15 @@ function track(s: GameState, e: GameEvent): void {
       break;
     case 'BossKilled':
       add('run:bosses');
+      break;
+    case 'RivalKilled':
+      add('run:rivalKills');
+      break;
+    case 'RivalDeal':
+      if (e.deal === 'buy') add('run:rivalBuys');
+      break;
+    case 'CompanionDown':
+      add('run:petDowns');
       break;
     case 'ThemeEvent':
       if (e.what === 'valveVented' && e.count !== undefined) add('run:vents');

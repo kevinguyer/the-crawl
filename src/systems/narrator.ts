@@ -435,6 +435,15 @@ export function attachNarrator(game: Game, opts: NarratorOptions = {}): () => vo
       case 'Rested':
         ask('rest', 1, { count: e.amount }, e.amount === 0 ? ['full'] : [], { chance: 0.8, urgent: true });
         break;
+      case 'PollOpened':
+        ask('pollOpen', 3, {}, [], { urgent: true });
+        break;
+      case 'PollLeaned':
+        ask('pollLeaned', 2);
+        break;
+      case 'PollClosed':
+        ask(e.kind === 'gift' ? 'pollGift' : e.kind === 'nasty' ? 'pollNasty' : 'pollClock', 3, {}, [], { urgent: true });
+        break;
       case 'StraySpotted':
         ask('strayFound', 2, { pet: e.kind }, [], { urgent: true });
         break;

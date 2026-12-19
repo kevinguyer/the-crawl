@@ -1,6 +1,7 @@
 import { aName, theName } from '../core/names';
 import { mobDef } from '../content/mobs';
 import { companionDef } from '../content/companions';
+import type { MobDef } from '../content/mobs';
 import { rivalDef } from '../content/rivals';
 import { mutatorDef } from '../content/mutators';
 import { STATUSES } from '../content/statuses';
@@ -71,6 +72,10 @@ export interface Host {
   adjustClock(deltaMs: number, reason: string): void;
   /** Put an item in a crawler's bag, or at its feet if the bag is full. */
   giveItem(a: Actor, item: ItemInstance): boolean;
+  /** Drop one of the floor's own onto a free tile, dressed for the floor. It needs a moment before it notices anyone. */
+  spawnMob(def: MobDef, pos: Vec2, group: number): Actor | null;
+  /** Work out again what the party can see. */
+  refreshView(): void;
 }
 
 export const COMBAT_PAUSE_REASON = 'combat';
