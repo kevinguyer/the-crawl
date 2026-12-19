@@ -81,7 +81,10 @@ one. `?seed=anything` starts a specific run; `?dev` turns on the developer conso
 
 ## BARKER's voice
 
-BARKER can read his achievement announcements aloud. The recordings are made ahead of time
+BARKER can read aloud his achievement announcements and his commentary on the big moments of
+a run (its start and end, deaths, bosses, the rebrand, the timer, intermissions, mutators, floor
+rules, sponsors) where the line names nothing but the crawler; `VOICED_MOMENTS` in
+`src/content/voiceLines.ts` is the list. The rest of his chatter stays text. The recordings are made ahead of time
 with ElevenLabs text-to-speech by `tools/voice.mjs` and live in `public/voice/`, with a
 `manifest.json` the game reads. A build without them is a build where he is text only.
 

@@ -9,7 +9,7 @@ import { leaderOf } from '../src/core/types';
 import { depthScale } from '../src/sim/actors';
 import { bossDef } from '../src/content/bosses';
 import { KITS } from '../src/content/kits';
-import { hashText, spokenText, voiceLines } from '../src/content/voiceLines';
+import { hashText, spokenText, VOICED_MOMENTS, voiceLines } from '../src/content/voiceLines';
 import { BOSS_AGGRO_MAX, HOUSE_MEND } from '../src/sim/bosses';
 import { streetAggro } from '../src/sim/themeRules';
 import { emptyProfile } from '../src/systems/profile';
@@ -409,19 +409,40 @@ describe("BARKER's voice", () => {
 
   it('has a line to read for every announcement, with no blanks and no names in it', () => {
     const lines = voiceLines();
-    expect(lines).toHaveLength(ACHIEVEMENTS.length * 3);
+    expect(lines.filter((l) => l.key.startsWith('ach:'))).toHaveLength(ACHIEVEMENTS.length * 3);
     expect(new Set(lines.map((l) => l.key)).size).toBe(lines.length);
     expect(new Set(lines.map((l) => l.file)).size).toBe(lines.length);
     for (const l of lines) {
       expect(l.text, l.key).not.toMatch(/[{}]/);
       expect(l.text.length, l.key).toBeGreaterThan(20);
-      expect(l.file, l.key).toMatch(/^ach\/[a-z0-9_]+-[012]-[0-9a-f]{8}\.mp3$/);
+      expect(l.file, l.key).toMatch(/^(ach\/[a-z0-9_]+-[012]|say\/[a-zA-Z]+)-[0-9a-f]{8}\.mp3$/);
     }
     expect(spokenText('You ended a life, {crawler}. Well done.')).toBe('You ended a life, crawler. Well done.');
     expect(spokenText('Nice. {crawler} is learning.')).toBe('Nice. Crawler is learning.');
     // Reword a line and its recording gets a new name, so a stale file is never played over new words.
     expect(hashText('one thing')).not.toBe(hashText('another thing'));
     expect(hashText('one thing')).toBe(hashText('one thing'));
+  });
+
+  it('voices the big moments of a run, and only lines that name nothing but the crawler', () => {
+    const said = voiceLines().filter((l) => !l.key.startsWith('ach:'));
+    expect(said.length).toBeGreaterThan(100);
+    for (const l of said) {
+      const [moment, n] = l.key.split('#');
+      const line = NARRATOR_LINES[Number(n)]!;
+      // The key is the narrator's own, so the recording found is the one for the line he picked.
+      expect(line.moment, l.key).toBe(moment);
+      expect(VOICED_MOMENTS, l.key).toContain(line.moment);
+      expect(line.text.replace(/\{crawler\}/g, ''), l.key).not.toMatch(/[{}]/);
+      expect(l.file.startsWith(`say/${moment}-`), l.key).toBe(true);
+    }
+    // Chatter stays text: it comes too often, and most of it names an enemy or an item.
+    for (const quiet of ['kill', 'miss', 'idle', 'itemFound', 'lowHp']) expect(VOICED_MOMENTS).not.toContain(quiet);
+    // Spoken about, the crawler is "the crawler"; spoken to, just "crawler".
+    const texts = said.map((l) => l.text);
+    expect(texts.some((t) => /\bthe crawler\b/i.test(t))).toBe(true);
+    expect(texts.some((t) => /, crawler\b/.test(t))).toBe(true);
+    expect(texts.every((t) => !/(^|[.!?] )Crawler (is|has|went|walks|beat|survives)\b/.test(t))).toBe(true);
   });
 
   it('keys its recordings the way the narrator names the line he picked', async () => {
