@@ -576,4 +576,117 @@ export const MORE_LINES: [NarratorMoment, string[], string[]][] = [
     "{mutator}. That is what they picked. They giggled while they did it.",
     "Next floor: {mutator}. Democracy, {crawler}. It has never once been on your side.",
   ]],
+
+  // ------------------------------------------------------------------ the other crawlers
+  // Added last on purpose: BARKER's recorded lines are keyed by their place in this list.
+  ['rivalSpotted', [], [
+    "Oh look, {crawler}, a colleague. That is {rival}. Try to remember you are both the product.",
+    "Company! {rival}, everybody. Also dead this morning, also on the show, also not your friend.",
+    "That is {rival}. Same contract as you, better numbers than you. Go and say hello. Or do not. I get paid either way.",
+  ]],
+  ['rivalSpotted', ['trader'], [
+    "{rival} is open for business. Everything in that coat used to belong to somebody. Do not ask to see the somebody.",
+    "A retail opportunity, {crawler}. {rival} will sell you anything, and I do mean anything, I have seen the catalogue.",
+  ]],
+  ['rivalSpotted', ['racer'], [
+    "{rival} is going for the stairs and would like you to know you are slow. Put money on it. Go on. I love it when you lose.",
+    "There goes {rival}, who has never once stopped to fight anything. Annoyingly it is working.",
+  ]],
+  ['rivalSpotted', ['predator'], [
+    "Ah. {rival}. Now, {crawler}, I do not want to alarm you, but that one eats crawlers. Not literally. Mostly not literally.",
+    "That is {rival}, and that look means they are pricing your organs. Keep moving, or pay up, or do something funny for the cameras.",
+  ]],
+  ['rivalStalking', [], [
+    "{rival} has clocked you, {crawler}. I would stop standing there like a fucking buffet.",
+    "You are being watched. Not by the audience. Well, also by the audience. By {rival}. With intent.",
+    "{rival} is doing the maths on you. It is not hard maths. You come out as a snack.",
+    "Somebody is admiring you from across the room, {crawler}. It is {rival}, and it is your kidneys they admire.",
+    "I have seen that look on {rival} before. The last crawler who got it is now mostly a highlights package.",
+    "Tick tock, {crawler}. {rival} is making up their mind and you are helping by not moving.",
+  ]],
+  ['rivalTurned', ['them'], [
+    "And there it is! {rival} has decided you are worth more in pieces. Crawler on crawler, people. This is the good stuff.",
+    "{rival} is coming for you, {crawler}. Nothing personal. No, I checked, it is quite personal.",
+    "Oh, it is on. {rival} wants your bag, your followers and, I am told, your shoes. Defend the shoes.",
+    "Ladies and gentlemen, a mugging! Live! {rival} versus {crawler}, and the sponsors are thrilled.",
+  ]],
+  ['rivalTurned', ['party'], [
+    "{crawler} just hit {rival}. Unprovoked! On camera! I have never been prouder and I have never liked you.",
+    "Well. That is one way to make a friend. {rival} would like a word, and the word is going to be a weapon.",
+    "You started it, {crawler}. I want that on the record. I also want it in slow motion.",
+  ]],
+  ['rivalKilled', [], [
+    "{rival} is dead and {crawler} did it. Their followers are having a little cry and then following you. Fickle bastards.",
+    "One fewer crawler on the board. {rival}, thank you for playing. {crawler}, you are a monster. Ratings are up.",
+    "And {rival} is out of the season! Killed by a colleague! Go through the pockets, {crawler}, you have earned it, you ghoul.",
+    "{crawler} has murdered {rival}. I am obliged to say that is against nothing. Nothing at all. Carry on.",
+    "That was {rival}. Was. The audience is inheriting themselves over to you as we speak.",
+    "Down goes {rival}! I had a tenner on that. Not on you. On there being a body.",
+  ]],
+  ['rivalKilled', ['wronged'], [
+    "{rival} had not done a thing to you. Not one thing. You absolute fucking psychopath. The clip is everywhere.",
+    "Cold blood, {crawler}! {rival} was just standing there! The traders are watching the replay and adjusting their prices.",
+  ]],
+  ['rivalDied', [], [
+    "Sad news from elsewhere on the floor. Not very sad. {rival} is dead. Moving on.",
+    "We have lost {rival}. I say lost. We know exactly where the pieces are.",
+    "A moment of silence for {rival}. That was it. That was the moment.",
+    "{rival} will not be joining us for the rest of the season, on account of being dead. More airtime for you, {crawler}.",
+    "The board just got shorter. {rival} is off it. Somebody tell their followers. Actually do not, they will work it out.",
+    "{rival} has died off camera, which is the only truly unforgivable way to do it.",
+  ]],
+  ['rivalDescended', [], [
+    "{rival} has left the floor. You have not. I am just saying what I see, {crawler}.",
+    "And {rival} is down the stairs, while you were doing whatever that was.",
+    "{rival} just finished the floor. Take your time, {crawler}. No, really. It makes them look better.",
+    "There goes {rival}. Off the floor, alive, and smug about it. One of you is winning and it is not the one I am watching.",
+    "{rival} is out. They waved at the camera. It was a little wave. It was aimed at you.",
+    "{rival} has cleared the floor. I would hurry, {crawler}, but I would have hurried some time ago.",
+  ]],
+  ['rivalDescended', ['bet'], [
+    "{rival} beat you to the stairs, and that sound is your money leaving. Never bet against cardio, {crawler}.",
+    "Pay the lady. Or the gentleman. Pay {rival}. You lost the race and I enjoyed every second of it.",
+  ]],
+  ['raceWon', [], [
+    "{crawler} got there first! {rival} owes you {credits} credits and is being a prick about it.",
+    "You beat {rival} down the stairs. {credits} credits. First thing you have ever won, I would guess.",
+    "A winner! {crawler} takes the race and {credits} credits off {rival}, who is blaming the floor plan.",
+    "{rival} is still up there somewhere and you are down here with {credits} of their credits. Lovely. Do it again.",
+    "Fastest crawler on the floor, by a nose, is {crawler}. {credits} credits. {rival} wants a rematch. Of course they do.",
+    "{credits} credits, {crawler}, for running at a staircase. Easiest money in the building. {rival} is furious.",
+  ]],
+
+  // ------------------------------------------------------------------ the companion
+  ['strayFound', [], [
+    "What is that? {crawler}, there is a {pet} looking at you. It has seen things. It would like to see them with you.",
+    "A stray! A {pet}, unowned, unloved, and frankly already more popular than you. Go on. Say hello.",
+    "Somebody left a {pet} down here. Finders keepers. Finders also feeders, and cleaners-up-after.",
+    "The audience has spotted a {pet} and has gone completely to pieces. Pick it up, {crawler}, before they riot.",
+    "That is a {pet}. It is nobody's. It could be yours. I should warn you it will get more fan mail.",
+    "Oh, a {pet}. Do not look at it like that, {crawler}, you can barely look after yourself.",
+  ]],
+  ['petAdopted', [], [
+    "{crawler} has a pet! It is called {pet}. Chat named it. Chat is already knitting it things.",
+    "And now there are two of you. {pet}, meet your new owner, who will probably get you killed. Welcome to the show.",
+    "{pet} has joined the party. That is one member with a personality. Congratulations, {crawler}, on the upgrade.",
+    "Say hello to {pet}, everybody. Yes, {pet}. No, the other one is {crawler}. Nobody asked about the other one.",
+    "A crawler and their {pet}. Marketing has been begging for this. There will be plushies by the weekend.",
+    "{pet} it is. Loyal, brave, and, unlike you, {crawler}, it tests well with every age group.",
+  ]],
+  ['petDown', [], [
+    "{pet} is down! Oh, you bastard, {crawler}. You absolute bastard. The chat will never forgive this.",
+    "No. Not {pet}. Somebody get {pet} up. {crawler}, I do not care what it costs, find a bed.",
+    "{pet} has gone down, and I want it known that I blame {crawler} entirely.",
+    "They got {pet}. Out cold. It will be all right after a rest, which is more than I can say for your approval rating.",
+    "A hush in the studio. {pet} is not moving. {crawler} is, regrettably, still fine.",
+    "{pet} took that one for you, {crawler}. Think about that. Think about it on your way to a safe room.",
+  ]],
+  ['petFans', [], [
+    "{pet} has a fan club now, and the fan club has sent a box. Not to you. Well, to you. On behalf of {pet}.",
+    "Fan mail! For {pet}. Addressed to {pet}. You are just the one with thumbs, {crawler}. Open it.",
+    "The {pet} fandom has delivered. They want you to know the box is for {pet} and you are the staff.",
+    "{pet} is trending again. A box has arrived from people who have never once sent you a thing.",
+    "Another box from the people who love {pet}. They enclosed a note. The note is about you. It is not kind.",
+    "{pet} just got more popular, and tougher with it. You, {crawler}, got a box out of it. Know your place.",
+  ]],
 ];

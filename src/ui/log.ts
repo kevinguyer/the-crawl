@@ -16,7 +16,7 @@ import { vendorDef } from '../content/vendors';
 import { eliteDef } from '../content/elites';
 import { kitDef } from '../content/kits';
 import { themeById } from '../content/themes';
-import { banners, bossCard, boxReveals, feedEntries, logEntries, viewerTick, type FeedEntry, type LogEntry } from './signals';
+import { activePanel, banners, bossCard, boxReveals, encounter, strayMet, feedEntries, logEntries, viewerTick, type FeedEntry, type LogEntry } from './signals';
 
 const MAX_ENTRIES = 300;
 let salvageExplained = false;
@@ -206,6 +206,66 @@ export function attachLog(game: Game): () => void {
         break;
       case 'ItemRefitted':
         pushLog('loot', `Refitted: ${itemName(e.item)} is now made for floor ${e.item.level}. ${e.cost} credits.`);
+        break;
+      case 'StrayBumped':
+        strayMet.value = e.actorId;
+        activePanel.value = 'companion';
+        break;
+      case 'StraySpotted':
+        pushLog('loot', `A stray: ${e.kind}. Walk into it to take it on.`);
+        break;
+      case 'CompanionAdopted':
+        pushLog('loot', `${e.name} the ${e.kind} is with you now. It follows, and it fights without being told. H for how it is doing.`);
+        pushFeed('fan', `The crawler has a pet. Chat has not stopped typing "${e.name.toUpperCase()}" for a minute.`);
+        break;
+      case 'CompanionDown':
+        pushLog('hurt', `${e.name} is down: ${e.cause}. Out cold until you rest in a safe room or reach the next floor.`);
+        pushFeed('down', `${e.name} is down. The chat is inconsolable, and blames you.`);
+        break;
+      case 'CompanionBack':
+        pushLog('good', e.why === 'rest' ? `${e.name} comes round, shakes itself and is fine.` : `${e.name} is back on its feet for the new floor.`);
+        break;
+      case 'CompanionFans':
+        pushLog('loot', `${e.name}'s fan club has sent a box. ${count(e.fans)} fans. Bond ${e.bond}: it is tougher and hits harder.`);
+        pushFeed('fan', `${e.name} now has ${count(e.fans)} fans of its own, which is more than some crawlers.`);
+        break;
+      case 'CompanionCollar':
+        pushLog('system', e.item ? `${e.name} is now wearing the ${itemName(e.item)}.` : `${e.name} is not wearing anything round its neck.`);
+        break;
+      case 'RivalBumped':
+        encounter.value = e.rivalId;
+        activePanel.value = 'rival';
+        break;
+      case 'RivalSpotted':
+        pushLog('system', `Another crawler: ${e.name}. Walk into them to talk. Keep walking to squeeze past.`);
+        break;
+      case 'RivalNews':
+        pushFeed('rival', e.text);
+        break;
+      case 'RivalStalking':
+        pushLog('hurt', `${e.name} is watching you. Break their line of sight, pay them off, or get ready.`);
+        break;
+      case 'RivalTurned':
+        pushLog('hurt', e.by === 'them' ? `${e.name} comes for you. "${e.taunt}"` : `${e.name} is not a bystander any more. "${e.taunt}"`);
+        pushFeed('rival', e.by === 'them' ? `${e.name} has gone after another crawler. Chat is picking sides.` : `Crawler on crawler: somebody just swung at ${e.name}.`);
+        break;
+      case 'RivalKilled':
+        pushLog('loot', `${e.name} is dead. ${count(e.followers)} of their followers are yours now, and ${e.credits} credits. What they carried is on the floor.${e.wronged ? ' They had done nothing to you. People saw.' : ''}`);
+        pushFeed('rival', `${e.name} was killed by another crawler. ${count(e.followers)} followers have moved on to the killer.`);
+        break;
+      case 'RivalDied':
+        pushLog('system', e.text);
+        pushFeed('rival', e.text);
+        break;
+      case 'RivalDescended':
+        pushLog(e.bet > 0 ? 'hurt' : 'system', `${e.name} has gone down the stairs${e.first ? ', first off the floor' : ''}.${e.bet > 0 ? ` You lose the ${e.bet} credits you put on it.` : ''}`);
+        pushFeed('rival', `${e.name} is off the floor${e.first ? ' before anybody else' : ''}.`);
+        break;
+      case 'RaceWon':
+        pushLog('loot', `You beat ${e.name} to the stairwell. ${e.winnings} credits.`);
+        break;
+      case 'RivalDeal':
+        pushLog('system', e.text);
         break;
       case 'PileTaken':
         pushLog('loot', `Off the pile and into the bag: ${stack(e.item)}.`);

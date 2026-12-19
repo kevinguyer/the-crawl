@@ -1786,3 +1786,60 @@ input:focus-visible,
   border: 1px solid #6b4317;
   border-left: 3px solid var(--narrator);
 }
+
+/* The other crawlers */
+.feed-rival {
+  color: #f0b98a;
+}
+.standings {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 4px 0 8px;
+}
+.standings td {
+  padding: 1px 8px 1px 0;
+  vertical-align: baseline;
+}
+.standings .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.standings tr.you td {
+  color: var(--amber);
+}
+.standings tr.dead td {
+  opacity: 0.5;
+}
+.rival-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rival-head .credits {
+  margin-left: auto;
+}
+.rival-glyph {
+  font-size: 34px;
+  line-height: 1;
+}
+.rival-name {
+  font-size: 16px;
+}
+.rival-says {
+  margin: 8px 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--line);
+  font-style: italic;
+}
+.btn-danger {
+  border-color: var(--red);
+  color: var(--red);
+}
+.rival .inv-row .btn {
+  margin-left: 8px;
+}
+
+.pet-line {
+  cursor: pointer;
+  margin-top: 2px;
+}

@@ -90,7 +90,18 @@ export type NarratorMoment =
   | 'ambushed'
   | 'summoned'
   | 'themeRule'
-  | 'estate';
+  | 'estate'
+  | 'rivalSpotted'
+  | 'rivalStalking'
+  | 'rivalTurned'
+  | 'rivalKilled'
+  | 'rivalDied'
+  | 'rivalDescended'
+  | 'raceWon'
+  | 'strayFound'
+  | 'petAdopted'
+  | 'petDown'
+  | 'petFans';
 
 export interface NarratorLine {
   moment: NarratorMoment;

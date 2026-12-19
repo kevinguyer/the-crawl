@@ -38,6 +38,7 @@ export const PANEL_KEYS: Record<string, PanelId> = {
   KeyR: 'keyring',
   KeyT: 'achievements',
   KeyM: 'map',
+  KeyH: 'companion',
   KeyF: 'feed',
   KeyL: 'log',
   KeyO: 'options',

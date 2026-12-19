@@ -1,5 +1,7 @@
 import { aName, theName } from '../core/names';
 import { mobDef } from '../content/mobs';
+import { companionDef } from '../content/companions';
+import { rivalDef } from '../content/rivals';
 import { mutatorDef } from '../content/mutators';
 import { STATUSES } from '../content/statuses';
 import type { EventBus } from '../core/events';
@@ -37,7 +39,7 @@ import {
   type StatusId,
   type Vec2,
 } from '../core/types';
-import { chebyshev, isParty, livingMobs, livingParty } from './actors';
+import { chebyshev, hostile, isParty, livingMobs, livingParty } from './actors';
 import { checkPhase, mobTurnStart, noteBossHit } from './bosses';
 import { trainSkill } from './build';
 import { hasSig, itemName, sigItem } from './gear';
@@ -343,6 +345,8 @@ function sigEvent(host: Host, a: Actor, sig: string, text: string): void {
 function wound(host: Host, target: Actor, amount: number, by: Actor | null): boolean {
   const s = host.state;
   const mine = isParty(s, target);
+  // Another crawler caught in it does not take that lying down.
+  if (target.rival && target.faction === 'neutral' && amount > 0 && by && isParty(s, by)) turnHostile(host, target, 'party');
   if (target.redirectTo) {
     // Transfer of Liability: somebody else signed for this one.
     const other = s.actors[target.redirectTo];
@@ -666,6 +670,12 @@ export function startCombat(host: Host, trigger: Actor, ambush: boolean): void {
   if (party.length === 0 || trigger.hp <= 0) return;
   // No fights start with the party in a safe room, from either side.
   if (party.every((p) => inSafeRoom(s.floor, p.pos.x, p.pos.y))) return;
+  // Jumping another crawler makes an enemy of it.
+  if (trigger.faction === 'neutral') {
+    // A stray is nobody's enemy and nobody's fight.
+    if (!trigger.rival) return;
+    turnHostile(host, trigger, 'party');
+  }
 
   const foes: Actor[] = [trigger];
   for (const m of livingMobs(s)) {
@@ -735,6 +745,27 @@ function wake(m: Actor): void {
   m.telegraph = null;
 }
 
+/**
+ * Another crawler stops being a bystander: it is on the dungeon's side of every fight from here on.
+ * `by` is who started it. The party starting it on somebody who had not is remembered if it ends in a death.
+ */
+export function turnHostile(host: Host, a: Actor, by: 'them' | 'party'): void {
+  if (a.faction !== 'neutral' || a.hp <= 0) return;
+  const s = host.state;
+  a.faction = 'dungeon';
+  a.path = null;
+  a.behavior = 'guard';
+  a.home = { ...a.pos };
+  const r = s.rivals?.find((v) => v.id === a.rival);
+  if (r) {
+    r.hostile = true;
+    r.wronged = by === 'party';
+  }
+  const def = rivalDef(a.rival);
+  host.events.emit({ type: 'RivalTurned', rivalId: a.rival ?? '', name: a.name, by, taunt: def?.taunt ?? '' });
+  if (s.combat) pullIntoCombat(host, a);
+}
+
 /** Bring a mob that was minding its own business into the fight in progress. */
 export function pullIntoCombat(host: Host, mob: Actor): void {
   const c = host.state.combat;
@@ -770,6 +801,8 @@ export function endCombat(host: Host, outcome: 'victory' | 'fled' | 'left' | 'sa
       k.usedFight = false;
       k.cooldown = 0;
     }
+    // A companion licks its wounds once a fight is won: three tenths of its hit points back.
+    if (p.companion && outcome === 'victory') p.hp = Math.min(p.hpMax, p.hp + Math.round(p.hpMax * 0.3));
     if (hasPerk(p, 'trickle_charger')) p.charge = Math.min(p.chargeMax, p.charge + 1);
     if (outcome === 'victory' && hasPerk(p, 'last_word')) {
       p.mana = Math.min(p.manaMax, p.mana + 8);
@@ -879,7 +912,7 @@ function beginTurn(host: Host, a: Actor): boolean {
 
   if (stunned) {
     a.ap = 0;
-    host.events.emit({ type: 'TurnStarted', actorId: a.id, name: a.name, round: c.round, party: mine, skipped: 'stunned' });
+    host.events.emit({ type: 'TurnStarted', actorId: a.id, name: a.name, round: c.round, party: mine && a.controllable, skipped: 'stunned' });
     return false;
   }
   if (hasSig(a, 'kidney') && a.hp < a.hpMax) {
@@ -901,8 +934,19 @@ function beginTurn(host: Host, a: Actor): boolean {
     mobTurnStart(host, a);
     if (over()) return false;
   }
-  host.events.emit({ type: 'TurnStarted', actorId: a.id, name: a.name, round: c.round, party: mine });
-  c.actionDelayMs = mine ? 0 : MOB_ACTION_DELAY_MS;
+  // A companion that mends does it first thing, for whoever in the party is worst off.
+  const mend = mine ? (companionDef(a.companion)?.mend ?? 0) * s.floor.depth : 0;
+  if (mend > 0) {
+    const hurtOne = livingParty(s).filter((p) => p.hp < p.hpMax).sort((p, q) => p.hp / p.hpMax - q.hp / q.hpMax)[0];
+    if (hurtOne) {
+      const amount = Math.min(mend, hurtOne.hpMax - hurtOne.hp);
+      hurtOne.hp += amount;
+      host.events.emit({ type: 'Healed', actorId: hurtOne.id, amount, at: { ...hurtOne.pos } });
+      note(host, a, `${a.name} looks after ${hurtOne === a ? 'itself' : hurtOne.name}: ${amount} hit points back.`, 'good');
+    }
+  }
+  host.events.emit({ type: 'TurnStarted', actorId: a.id, name: a.name, round: c.round, party: mine && a.controllable });
+  c.actionDelayMs = mine && a.controllable ? 0 : MOB_ACTION_DELAY_MS;
   return true;
 }
 
@@ -1109,7 +1153,16 @@ export function combatStep(host: Host, actorId: ActorId, dx: number, dy: number)
   const y = a.pos.y + Math.sign(dy);
   if (x === a.pos.x && y === a.pos.y) return;
   const other = actorAt(s, x, y);
-  if (other && other.faction !== a.faction) return attackTarget(host, a, other);
+  if (other && hostile(a, other)) return attackTarget(host, a, other);
+  if (other && isParty(s, other) && !other.controllable) {
+    // The companion is in the way: change places with it, for the price of a step.
+    if (moveBudget(a) < 1) return refuse(host, 'No action points left. Space ends your turn.');
+    payStep(a);
+    other.pos = { ...a.pos };
+    host.moveActor(a, x, y);
+    afterPartyAction(host, a);
+    return;
+  }
   if (other) return;
   if (tryDoor(host, a, x, y)) return;
   if (isFeature(s, x, y) && (dx === 0 || dy === 0)) {
@@ -1136,7 +1189,7 @@ export function combatClick(host: Host, actorId: ActorId, x: number, y: number):
   if (!inBounds(s.floor, x, y) || (x === a.pos.x && y === a.pos.y)) return;
   const i = y * s.floor.width + x;
   const other = actorAt(s, x, y);
-  if (other && other.faction !== a.faction && s.floor.visible[i]) return attackTarget(host, a, other);
+  if (other && hostile(a, other) && s.floor.visible[i]) return attackTarget(host, a, other);
   if (chebyshev(a.pos, { x, y }) === 1 && tryDoor(host, a, x, y)) return;
   if (!s.floor.explored[i]) return;
   const map = reach(s, a.pos, moveBudget(a));
@@ -1155,7 +1208,9 @@ export function endTurn(host: Host, actorId: ActorId): void {
 
 function nearestTarget(s: GameState, mob: Actor): Actor | null {
   let best: Actor | null = null;
-  for (const p of livingParty(s)) {
+  // Something fighting on the party's side goes for whatever in the fight is nearest.
+  const foes = isParty(s, mob) ? livingMobs(s).filter((m) => m.aware && !m.hidden) : livingParty(s);
+  for (const p of foes) {
     if (!best || chebyshev(mob.pos, p.pos) < chebyshev(mob.pos, best.pos)) best = p;
   }
   return best;
@@ -1334,7 +1389,7 @@ export function stepCombat(host: Host, dtMs: number): void {
       advance(host);
       continue;
     }
-    if (isParty(s, a)) {
+    if (isParty(s, a) && a.controllable) {
       if (c.path) stepRoute(host, a);
       return;
     }

@@ -164,6 +164,27 @@ export type GameEvent =
   | { type: 'BoxAwarded'; box: Box }
   /** `piled` is how many of the items did not fit in the bag and went on the pile. */
   | { type: 'BoxOpened'; box: Box; items: ItemInstance[]; credits: number; remaining: number; piled?: number }
+  // --- The other crawlers (sim/rivals.ts) ---
+  | { type: 'RivalSpotted'; rivalId: string; name: string; kind: 'trader' | 'racer' | 'predator' }
+  /** The party walked into one: time to talk. */
+  | { type: 'RivalBumped'; rivalId: string }
+  /** Something happened to one on somebody else's feed. */
+  | { type: 'RivalNews'; rivalId: string; text: string }
+  | { type: 'RivalStalking'; rivalId: string; name: string }
+  | { type: 'RivalTurned'; rivalId: string; name: string; by: 'them' | 'party'; taunt: string }
+  | { type: 'RivalKilled'; rivalId: string; name: string; followers: number; credits: number; wronged: boolean }
+  | { type: 'RivalDied'; rivalId: string; name: string; text: string }
+  | { type: 'RivalDescended'; rivalId: string; name: string; first: boolean; bet: number }
+  | { type: 'RaceWon'; rivalId: string; name: string; winnings: number }
+  | { type: 'RivalDeal'; rivalId: string; name: string; text: string }
+  // --- The companion (sim/companion.ts) ---
+  | { type: 'StrayBumped'; actorId: ActorId }
+  | { type: 'StraySpotted'; actorId: ActorId; kind: string }
+  | { type: 'CompanionAdopted'; actorId: ActorId; name: string; kind: string }
+  | { type: 'CompanionDown'; name: string; cause: string }
+  | { type: 'CompanionBack'; name: string; why: 'rest' | 'floor' }
+  | { type: 'CompanionFans'; name: string; fans: number; bond: number }
+  | { type: 'CompanionCollar'; name: string; item: ItemInstance | null }
   | { type: 'PileTaken'; actorId: ActorId; item: ItemInstance }
   /** Everything on the pile went for credits: because the player said so, or because the party left the floor. */
   | { type: 'PileSold'; count: number; credits: number; why: 'asked' | 'left' }

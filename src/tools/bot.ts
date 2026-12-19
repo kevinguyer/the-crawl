@@ -168,7 +168,7 @@ export class Bot {
     const out: Actor[] = [];
     for (const id in s.actors) {
       const a = s.actors[id]!;
-      if (a.hp <= 0 || a.faction === me.faction || a.hidden) continue;
+      if (a.hp <= 0 || a.faction === me.faction || a.faction === 'neutral' || a.hidden) continue;
       if (!s.floor.visible[a.pos.y * s.floor.width + a.pos.x]) continue;
       out.push(a);
     }
@@ -608,7 +608,7 @@ export class Bot {
     let bestDist = Infinity;
     for (const id in s.actors) {
       const a = s.actors[id]!;
-      if (a.hp <= 0 || a.faction === me.faction || a.hidden || a.aware) continue;
+      if (a.hp <= 0 || a.faction === me.faction || a.faction === 'neutral' || a.hidden || a.aware) continue;
       if (!s.floor.visible[a.pos.y * s.floor.width + a.pos.x]) continue;
       if (a.boss) {
         // The optional boss is for a crawler who is ahead of the floor and has something to drink.

@@ -25,7 +25,7 @@ const HALL = ['###############', '#@............#', '#.............#', '########
 const KNOWN_SLOTS = [
   'crawler', 'enemy', 'item', 'count', 'cause', 'depth', 'theme', 'tier', 'level', 'box', 'lastCrawler', 'lastCause', 'deaths', 'title',
   'credits', 'viewers', 'followers', 'fan', 'request', 'sponsor', 'mutator', 'vendor', 'attack',
-  'perk', 'skill', 'technique', 'spell', 'species', 'cls',
+  'perk', 'skill', 'technique', 'spell', 'species', 'cls', 'rival', 'pet',
 ];
 
 describe('the line library', () => {

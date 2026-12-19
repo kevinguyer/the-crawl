@@ -435,6 +435,40 @@ export function attachNarrator(game: Game, opts: NarratorOptions = {}): () => vo
       case 'Rested':
         ask('rest', 1, { count: e.amount }, e.amount === 0 ? ['full'] : [], { chance: 0.8, urgent: true });
         break;
+      case 'StraySpotted':
+        ask('strayFound', 2, { pet: e.kind }, [], { urgent: true });
+        break;
+      case 'CompanionAdopted':
+        ask('petAdopted', 3, { pet: e.name });
+        break;
+      case 'CompanionDown':
+        ask('petDown', 3, { pet: e.name });
+        break;
+      case 'CompanionFans':
+        ask('petFans', 2, { pet: e.name });
+        break;
+      case 'RivalSpotted':
+        ask('rivalSpotted', 2, { rival: e.name }, [e.kind], { urgent: true });
+        break;
+      case 'RivalStalking':
+        ask('rivalStalking', 2, { rival: e.name }, [], { urgent: true });
+        break;
+      case 'RivalTurned':
+        ask('rivalTurned', 3, { rival: e.name }, [e.by]);
+        break;
+      case 'RivalKilled':
+        ask('rivalKilled', 3, { rival: e.name }, e.wronged ? ['wronged'] : []);
+        break;
+      case 'RivalDied':
+        ask('rivalDied', 1, { rival: e.name }, [], { chance: 0.7 });
+        break;
+      case 'RivalDescended':
+        if (e.bet > 0) ask('rivalDescended', 2, { rival: e.name }, ['bet']);
+        else ask('rivalDescended', 1, { rival: e.name }, [], { chance: e.first ? 0.8 : 0.3 });
+        break;
+      case 'RaceWon':
+        ask('raceWon', 2, { rival: e.name, credits: e.winnings });
+        break;
       case 'ShopVisited':
         if (e.first) ask('shop', 1, { vendor: vendorDef(e.vendor).name }, [], { chance: 0.7, urgent: true });
         break;

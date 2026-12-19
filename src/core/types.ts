@@ -43,7 +43,8 @@ export interface KnownAbility {
   fresh?: boolean;
 }
 export type MobRole = 'fodder' | 'bruiser' | 'skirmisher' | 'ranged' | 'caster' | 'ambusher' | 'boss';
-export type Faction = 'party' | 'dungeon';
+/** 'neutral' is another crawler who is not (yet) trying to kill the party: nothing attacks it and it attacks nothing. */
+export type Faction = 'party' | 'dungeon' | 'neutral';
 /** What a mob does outside combat. 'none' is for crawlers. */
 /** 'lurk' is an ambusher lying in wait: it cannot be seen until it springs or is spotted. */
 export type Behavior = 'none' | 'asleep' | 'guard' | 'wander' | 'lurk';
@@ -187,6 +188,10 @@ export interface Actor {
   phase?: number;
   /** Lying in wait, or camera-shy: not drawn and not targetable until it shows itself. */
   hidden?: boolean;
+  /** Another crawler: the id in content/rivals.ts. */
+  rival?: string;
+  /** A companion, or a stray that could be one: the id in content/companions.ts. A stray is neutral; a companion is in the party. */
+  companion?: string;
 
   level: number;
   xp: number;
@@ -295,6 +300,59 @@ export interface SponsorDeal {
   boxes: number;
 }
 
+/** The party's companion. Its actor comes and goes (it can be knocked out); this is what lasts. */
+export interface CompanionState {
+  defId: string;
+  name: string;
+  actorId: ActorId | null;
+  /** Out cold. It is back on its feet after a rest, or on the next floor. */
+  down: boolean;
+  /** Its own following, and how many boxes they have sent. */
+  fans: number;
+  boxes: number;
+  /** Each box its fans send makes it a little better at everything. */
+  bond: number;
+  kills: number;
+  /** Something of the leader's it wears round its neck. */
+  collar: ItemInstance | null;
+}
+
+/** One of the other crawlers in this season (docs/PRD.md section 5.16). What it is like is in content/rivals.ts. */
+export interface RivalState {
+  id: string;
+  alive: boolean;
+  followers: number;
+  kills: number;
+  /** Its actor, while it is on the party's floor. */
+  actorId: ActorId | null;
+  /** The party has laid eyes on it on this floor. */
+  met: boolean;
+  /** It is trying to kill the party, or the party it. */
+  hostile: boolean;
+  /** The party started it. Killing somebody who was minding their own business is remembered. */
+  wronged: boolean;
+  /** A predator that has been paid to look the other way this floor. */
+  paid: boolean;
+  /** A racer: credits the party has staked on reaching the stairwell first. */
+  bet: number;
+  /** It has gone down the stairs from this floor. */
+  left: boolean;
+  /** Share of the floor's clock that has gone by when a racer makes its run. */
+  leaveAt: number;
+  /** It has told the party what it knows about this floor. */
+  tipped: boolean;
+  /** A trader's pockets, filled the first time the party asks. */
+  stock: ShopEntry[] | null;
+  /** How long a predator has been watching the party. */
+  watchMs: number;
+  /** Until it picks somewhere new to walk to. */
+  waitMs: number;
+  /** How it died, for the standings. */
+  cause?: string;
+  diedOn?: number;
+  byParty?: boolean;
+}
+
 /** Things owned by the group, not by one actor. V1 caps members at 1. */
 export interface Party {
   members: ActorId[];
@@ -307,6 +365,10 @@ export interface Party {
   /** Key ids held for the current floor. Weightless, separate from inventory. */
   keyRing: string[];
   sponsor: SponsorDeal | null;
+  /** What follows the leader about (docs/PRD.md section 5.17). */
+  companion?: CompanionState | null;
+  /** Rivals killed who had done nothing to deserve it. The ones who sell things have seen the replay. */
+  heel?: number;
   /** Out of a box and too much for the bag: held until taken, sold or scrapped (sim/pile.ts). */
   pile?: ItemInstance[];
   /** Times a workbench has let the bag out. Each one costs more than the last. */
@@ -602,6 +664,8 @@ export interface IntermissionState {
   taken: string | null;
   /** The Rebrand (floor 3): what marketing is offering, and what has been picked. */
   rebrand: RebrandState | null;
+  /** What became of the other crawlers on the floor just left. */
+  rivalNews?: string[];
 }
 
 export interface RebrandOffer {
@@ -652,6 +716,9 @@ export interface GameState {
   nextItemUid: number;
   nextBoxId: number;
   rng: Record<RngStream, RngState>;
+  /** The other crawlers in this season, and the dice that decide what happens to them. */
+  rivals?: RivalState[];
+  rivalRng?: RngState;
 }
 
 export function tileIndex(floor: { width: number }, x: number, y: number): number {

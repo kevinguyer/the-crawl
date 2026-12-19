@@ -14,6 +14,11 @@ export function describe(a: Actor): string {
   return a.kind === 'crawler' ? a.name : theName(a.name);
 }
 
+/** Would these two attack each other? Somebody neutral is nobody's enemy until it is provoked. */
+export function hostile(a: Actor, b: Actor): boolean {
+  return a.faction !== b.faction && a.faction !== 'neutral' && b.faction !== 'neutral';
+}
+
 export function isParty(state: GameState, a: Actor): boolean {
   return state.party.members.includes(a.id);
 }

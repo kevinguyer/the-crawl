@@ -46,6 +46,8 @@ export function awardXp(host: Host, amount: number): void {
   if (amount <= 0) return;
   const s = host.state;
   for (const a of livingParty(s)) {
+    // Companions get better by being loved, not by experience (sim/companion.ts).
+    if (a.kind !== 'crawler') continue;
     a.xp += Math.round(amount * (1 + (buildMods(a).xp ?? 0) / 100));
     while (a.xp >= xpToNextLevel(a.level)) {
       a.xp -= xpToNextLevel(a.level);

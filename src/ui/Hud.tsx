@@ -28,6 +28,10 @@ import { formatClock, formatCount } from './format';
 import { InventoryBody, ItemName, useOrAim } from './InventoryPanel';
 import { ServicesBody } from './ServicesPanel';
 import { FeedBody, ShowSection } from './ShowPanels';
+import { RivalBody } from './RivalPanel';
+import { CompanionBody } from './CompanionPanel';
+import { companionActor, companionOf } from '../sim/companion';
+import { RIVAL_KIND_NAMES, rivalDef } from '../content/rivals';
 import { activePanel, adBreak, aiming, gameVersion, hoverTile, logEntries, runEnd, viewerTick, worldStopped, type PanelId } from './signals';
 import { MemorialBody, UnlocksBody } from './TitleScreen';
 
@@ -160,6 +164,14 @@ function describeMob(s: GameState, mob: Actor): InfoLine[] {
   const out: InfoLine[] = [];
   const def = mob.defId ? mobDef(mob.defId) : undefined;
   out.push({ text: `${mob.glyph} ${mob.name}`, tone: 'head' });
+  const rival = rivalDef(mob.rival);
+  if (rival && mob.faction === 'neutral') {
+    out.push({ text: `Another crawler · ${RIVAL_KIND_NAMES[rival.kind].toLowerCase()} · HP ${mob.hp}/${mob.hpMax}`, tone: 'dim' });
+    out.push({ text: rival.blurb, tone: 'dim' });
+    out.push({ text: rival.kind === 'predator' ? 'Hunts crawlers. Do not let them watch you for long.' : 'Not hostile. Walk into them to talk.', tone: rival.kind === 'predator' ? 'warn' : 'good' });
+    return out;
+  }
+  if (rival) out.push({ text: rival.blurb, tone: 'dim' });
   out.push({ text: `HP ${mob.hp}/${mob.hpMax} · ${mob.role ?? 'mob'} · level ${mob.level}`, tone: 'dim' });
   if (def) out.push({ text: def.desc, tone: 'dim' });
   const special = specialText(mob);
@@ -326,6 +338,8 @@ export function SidePanels({ game }: { game: Game }) {
   const targetLines = hover ? describeTile(s, hover) : nearbyLines(s);
   const inCombat = s.mode === 'combat';
   const myTurn = inCombat && s.combat?.active === a.id;
+  const pet = companionOf(s);
+  const petActor = companionActor(s);
   const guardPct = Math.round(Math.min(guardMax(a), a.ap * GUARD_PER_AP) * 100);
   const owed = a.attrPoints > 0 || !!a.perkOffer;
   const known = a.abilities.slice(0, 9);
@@ -353,6 +367,11 @@ export function SidePanels({ game }: { game: Game }) {
         <Bar label="MP" value={a.mana} max={a.manaMax} kind="mana" />
         <Bar label="CH" value={a.charge} max={a.chargeMax} kind="charge" />
         {inCombat && <ApPips ap={a.ap} max={a.apMax} />}
+        {pet && (
+          <div class="pet-line" onClick={() => (activePanel.value = 'companion')} title="Your companion. H for more.">
+            {petActor ? <Bar label={pet.name.slice(0, 9).toUpperCase()} value={petActor.hp} max={petActor.hpMax} kind="hp" /> : <span class="dim small">{pet.name}: out cold until you rest</span>}
+          </div>
+        )}
         <div class="tags">
           {a.sneaking && <span class="chip chip-sneak">SNEAKING</span>}
           {inCombat && a.guard > 0 && <span class="chip chip-guard">GUARD {Math.round(a.guard * 100)}%</span>}
@@ -480,6 +499,7 @@ const MENU: { key: string; panel: PanelId; label: string }[] = [
   { key: 'R', panel: 'keyring', label: 'Key Ring' },
   { key: 'T', panel: 'achievements', label: 'Achievements' },
   { key: 'M', panel: 'map', label: 'Map' },
+  { key: 'H', panel: 'companion', label: 'Companion' },
   { key: 'F', panel: 'feed', label: 'The Feed' },
   { key: 'L', panel: 'log', label: 'Log' },
   { key: 'O', panel: 'options', label: 'Options' },
@@ -627,10 +647,10 @@ function KeyRingBody({ game }: { game: Game }) {
 export function PanelModal({ game, devEnabled }: { game: Game; devEnabled: boolean }) {
   const panel = activePanel.value;
   if (!panel) return null;
-  const title = panel === 'memorial' ? 'Memorial Wall' : (MENU.find((m) => m.panel === panel)?.label ?? panel);
+  const title = panel === 'rival' ? 'Another Crawler' : panel === 'memorial' ? 'Memorial Wall' : (MENU.find((m) => m.panel === panel)?.label ?? panel);
   return (
     <div class="modal-backdrop" onClick={() => (activePanel.value = null)}>
-      <div class={`modal${panel === 'inventory' || panel === 'services' || panel === 'feed' || panel === 'character' || panel === 'abilities' || panel === 'options' ? ' modal-wide' : ''}`} onClick={(e) => e.stopPropagation()}>
+      <div class={`modal${panel === 'inventory' || panel === 'services' || panel === 'rival' || panel === 'companion' || panel === 'feed' || panel === 'character' || panel === 'abilities' || panel === 'options' ? ' modal-wide' : ''}`} onClick={(e) => e.stopPropagation()}>
         <div class="modal-head">
           <h2>{title.toUpperCase()}</h2>
           <button onClick={() => (activePanel.value = null)}>Esc</button>
@@ -653,6 +673,8 @@ export function PanelModal({ game, devEnabled }: { game: Game; devEnabled: boole
           {panel === 'boxes' && <BoxesBody game={game} />}
           {panel === 'services' && <ServicesBody game={game} />}
           {panel === 'feed' && <FeedBody game={game} />}
+          {panel === 'rival' && <RivalBody game={game} />}
+          {panel === 'companion' && <CompanionBody game={game} />}
           {panel === 'achievements' && <TrophyBody game={game} />}
           {panel === 'log' && (
             <div class="log log-full">

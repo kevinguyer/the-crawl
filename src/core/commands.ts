@@ -33,6 +33,17 @@ export type Command =
   | { type: 'LootSell'; actorId: ActorId; uid: number }
   | { type: 'LootScrap'; actorId: ActorId; uid: number }
   | { type: 'SellPile' }
+  /** Take on the stray the leader is standing next to. */
+  | { type: 'AdoptStray'; actorId: ActorId }
+  /** Put a necklace from the bag on the companion (it gives back the one it had), or take its one off. */
+  | { type: 'CompanionCollar'; uid: number | null }
+  // Another crawler, standing next to the leader (sim/rivals.ts).
+  | { type: 'RivalBuy'; rivalId: string; uid: number }
+  | { type: 'RivalTip'; rivalId: string }
+  | { type: 'RivalBet'; rivalId: string }
+  | { type: 'RivalPay'; rivalId: string }
+  | { type: 'RivalFight'; rivalId: string }
+  | { type: 'RivalSwap'; rivalId: string }
   /** Safe room: restore hit points. Once per safe room. */
   | { type: 'Rest'; actorId: ActorId }
   /** Safe room: look at what the shop has. */

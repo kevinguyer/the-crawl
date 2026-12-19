@@ -6,6 +6,7 @@ import { Rng } from '../core/rng';
 import { BAG_UPGRADE_PRICE, BAG_UPGRADE_SLOTS, SELL_SHARE } from '../core/rules';
 import { leaderOf, safeRoomAt, type Actor, type ActorId, type GameState, type ItemInstance, type RoomInfo, type ShopEntry, type ShopState, type Tier } from '../core/types';
 import { refuse, type Host } from './combat';
+import { companionRest } from './companion';
 import { addToBag, bagItem, hasSig, itemName, ownedItem, recompute } from './gear';
 import { isFlawed, makeItem, rollAffixes, rollConsumable, rollGear, tierRank } from './loot';
 import { mutator } from './show';
@@ -44,6 +45,7 @@ export function rest(host: Host, actorId: ActorId): void {
   a.charge = a.chargeMax;
   a.statuses = [];
   host.events.emit({ type: 'Rested', actorId: a.id, amount });
+  companionRest(host);
 }
 
 // ---------------------------------------------------------------- prices

@@ -10,7 +10,7 @@ import { themeById, THEMES } from '../content/themes';
 import { generateFloor } from '../gen/floorGen';
 import { planSpawns } from '../gen/populate';
 import { awardBox, flushAchievements, grantAchievement, trackAchievements } from '../sim/achievements';
-import { chebyshev, createCrawler, createMob, isParty, livingMobs, livingParty } from '../sim/actors';
+import { chebyshev, createCrawler, createMob, hostile, isParty, livingMobs, livingParty } from '../sim/actors';
 import { applyElite, makeBoss, payBounty, revealBoss } from '../sim/bosses';
 import { computeCollapseField } from '../sim/collapse';
 import { applyLegacy, buildEstate, fameScore, memorialEntry } from '../sim/legacy';
@@ -47,6 +47,8 @@ import { dropItem, equipItem, unequipItem, useItem } from '../sim/items';
 import { makeItem, rollBox, rollConsumable, rollFloorGear, rollGear } from '../sim/loot';
 import { stepMobs, updateSightings } from '../sim/mobs';
 import { travelPath } from '../sim/path';
+import { onRivalKilled, placeRivals, rivalBet, rivalBuy, rivalFight, rivalPay, rivalSwap, rivalTip, settleRivals, stepRivals, swapPlaces } from '../sim/rivals';
+import { adoptStray, companionCollar, companionDown, companionFloor, companionKill, companionOf, stepCompanion } from '../sim/companion';
 import { bagOrPile, lootScrap, lootSell, pileTake, sellPile } from '../sim/pile';
 import { buyItem, expandBag, identifyItem, leaveShop, refitItem, rest, sellItem, tinkerItem, visitShop } from '../sim/services';
 import { checkFanBoxes, flushShow, liquidationMs, mutator, newShow, resetForFloor, stepShow, trackShow, warningMs } from '../sim/show';
@@ -215,6 +217,10 @@ function buildFloor(state: GameState, depth: number): void {
     mutateMob(mob, rule);
     state.actors[id] = mob;
   }
+  // The other crawlers are already down here.
+  placeRivals(state);
+  // The companion comes too. If there is not one yet, there may be a stray.
+  companionFloor(state);
   // The theme's own furniture goes in last, round whatever is already standing there.
   dressFloor(state, Rng.fromSeed(state.runSeed, `theme:${depth}`), state.floor.rooms.find((r) => r.arena) ?? null);
   resetForFloor(state, depth);
@@ -411,7 +417,7 @@ export class Game implements Host {
         if (!inBounds(s.floor, cmd.x, cmd.y)) return;
         // Clicking something hostile that is in reach jumps it.
         const target = actorAt(s, cmd.x, cmd.y);
-        if (target && target.faction !== a.faction && s.floor.visible[cmd.y * s.floor.width + cmd.x]) {
+        if (target && hostile(a, target) && s.floor.visible[cmd.y * s.floor.width + cmd.x]) {
           if (attackOption(s, a, target).ok) {
             if (s.inSafeRoom) this.events.emit({ type: 'ActionRefused', reason: 'Not from inside a safe room. Management frowns on it.' });
             else startCombat(this, target, true);
@@ -481,7 +487,9 @@ export class Game implements Host {
           this.summarize(true);
           return;
         }
+        const news = settleRivals(this);
         this.intermission();
+        if (s.intermission) s.intermission.rivalNews = news;
         return;
       }
       case 'Rest':
@@ -527,12 +535,15 @@ export class Game implements Host {
         const nudged = rule !== undefined && im.nudged === rule.id;
         // Nothing on the pile comes down the stairs: it is sold where it lies.
         sellPile(this, 'left');
+        const pet = companionOf(s);
+        const wasDown = !!pet?.down;
         buildFloor(s, im.fromDepth + 1);
         this.emitFloorEntered();
+        if (pet && wasDown && !pet.down) this.events.emit({ type: 'CompanionBack', name: pet.name, why: 'floor' });
         // Surviving a floor is worth a little more room to carry things.
         for (const id of s.party.members) {
           const member = s.actors[id];
-          if (!member || member.hp <= 0) continue;
+          if (!member || member.hp <= 0 || member.kind !== 'crawler') continue;
           member.bagExtra = (member.bagExtra ?? 0) + BAG_PER_FLOOR;
           this.events.emit({ type: 'BagGrew', actorId: member.id, slots: BAG_PER_FLOOR, size: bagSize(member), why: 'floor' });
         }
@@ -587,6 +598,30 @@ export class Game implements Host {
       case 'OpenAllBoxes':
         // Outside a safe room only an Estate Box opens; stop quietly once those are gone.
         for (let n = 0; n < 200 && (s.inSafeRoom || n === 0 || s.party.boxes.some((b) => b.source === 'estate')) && this.openBox(); n++);
+        return;
+      case 'RivalBuy':
+        rivalBuy(this, cmd.rivalId, cmd.uid);
+        return;
+      case 'RivalTip':
+        rivalTip(this, cmd.rivalId);
+        return;
+      case 'RivalBet':
+        rivalBet(this, cmd.rivalId);
+        return;
+      case 'RivalPay':
+        rivalPay(this, cmd.rivalId);
+        return;
+      case 'RivalFight':
+        rivalFight(this, cmd.rivalId);
+        return;
+      case 'RivalSwap':
+        rivalSwap(this, cmd.rivalId);
+        return;
+      case 'AdoptStray':
+        adoptStray(this, cmd.actorId);
+        return;
+      case 'CompanionCollar':
+        companionCollar(this, cmd.uid);
         return;
       case 'PileTake':
         pileTake(this, cmd.actorId, cmd.uid);
@@ -862,9 +897,11 @@ export class Game implements Host {
     s.tick++;
     s.timeMs += dtMs;
     this.stepMovement(dtMs);
+    if (mode() === 'explore') stepCompanion(this, dtMs);
     this.noteSightings();
     // Any of these can start a fight or end the run, and the rest then wait.
     if (mode() === 'explore') stepMobs(this, dtMs);
+    if (mode() === 'explore') stepRivals(this, dtMs);
     if (mode() === 'explore') this.stepClock(dtMs);
     if (mode() === 'explore') stepShow(s, dtMs);
     if (mode() === 'explore') stepBuild(s, dtMs);
@@ -972,6 +1009,23 @@ export class Game implements Host {
     const { x, y } = a.pos;
     // Walking into something hostile that has not noticed you is an ambush.
     const bumped = actorAt(this.state, x + dir.x, y + dir.y);
+    if (bumped && bumped.faction === 'neutral') {
+      // Another crawler. The first push is hello; keep pushing and you squeeze past.
+      if (a.blockedNotified) {
+        swapPlaces(this, a, bumped);
+        return 'moved';
+      }
+      a.blockedNotified = true;
+      a.path = null;
+      if (bumped.rival) this.events.emit({ type: 'RivalBumped', rivalId: bumped.rival });
+      else this.events.emit({ type: 'StrayBumped', actorId: bumped.id });
+      return 'blocked';
+    }
+    // The companion never blocks the way: walk into it and it changes places.
+    if (bumped && bumped.faction === a.faction && a.controllable && !bumped.controllable) {
+      swapPlaces(this, a, bumped);
+      return 'moved';
+    }
     if (bumped && bumped.faction !== a.faction) {
       if (this.state.inSafeRoom) {
         if (!a.blockedNotified) {
@@ -1039,7 +1093,8 @@ export class Game implements Host {
     a.blockedNotified = false;
     this.events.emit({ type: 'ActorMoved', actorId: a.id, from, to: { x, y } });
     if (s.party.members.includes(a.id)) {
-      this.collectPickups(a);
+      // Only somebody with hands picks things up.
+      if (a.controllable) this.collectPickups(a);
       refreshFov(s);
       this.updateSafe();
       this.noteRoom(x, y);
@@ -1298,6 +1353,13 @@ export class Game implements Host {
     const s = this.state;
     if (this.understudy(a, cause, via)) return;
     a.hp = 0;
+    if (a.companion) {
+      // A companion is knocked out, not killed. A stray that got in the way of something is just gone.
+      if (isParty(s, a)) companionDown(this, a, cause);
+      else delete s.actors[a.id];
+      onActorKilled(this, a);
+      return;
+    }
     a.moveIntent = null;
     a.queuedStep = null;
     a.path = null;
@@ -1306,7 +1368,8 @@ export class Game implements Host {
     if (a.kind === 'crawler') {
       s.stats.causeOfDeath = cause;
       this.events.emit({ type: 'CrawlerDied', actorId: a.id, name: a.name, cause });
-      if (livingParty(s).length === 0) {
+      // The companion does not carry the show by itself.
+      if (!livingParty(s).some((p) => p.controllable)) {
         s.mode = 'dead';
         s.combat = null;
         s.inSafeRoom = false;
@@ -1342,6 +1405,8 @@ export class Game implements Host {
       xp,
       at: { ...a.pos },
     });
+    if (a.rival) onRivalKilled(this, a, killer);
+    if (byParty) companionKill(this, killer);
     // Anything a boss shouted for turned up with empty pockets.
     if (earned && !a.fight['summoned']) {
       this.dropLoot(a);

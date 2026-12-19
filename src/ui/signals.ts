@@ -16,6 +16,8 @@ export type PanelId =
   | 'map'
   | 'feed'
   | 'services'
+  | 'rival'
+  | 'companion'
   | 'log'
   | 'memorial'
   | 'options'
@@ -24,6 +26,10 @@ export type PanelId =
 /** Bumped whenever the game emits an event, so HUD components re-read game state. */
 export const gameVersion = signal(0);
 export const activePanel = signal<PanelId | null>(null);
+/** The other crawler the party is talking to: an id in content/rivals.ts. */
+export const encounter = signal<string | null>(null);
+/** The stray the party has walked into: its actor id. */
+export const strayMet = signal<string | null>(null);
 export const consoleOpen = signal(false);
 export const hoverTile = signal<Vec2 | null>(null);
 /** The pause menu is up: the clock is stopped and the map is hidden. */
@@ -87,7 +93,7 @@ export const banners = signal<Banner[]>([]);
 /** One thing the audience did, for The Feed. */
 export interface FeedEntry {
   id: number;
-  kind: 'up' | 'down' | 'fan' | 'sponsor' | 'vote';
+  kind: 'up' | 'down' | 'fan' | 'sponsor' | 'vote' | 'rival';
   text: string;
 }
 export const feedEntries = signal<FeedEntry[]>([]);

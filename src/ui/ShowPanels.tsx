@@ -15,6 +15,7 @@ import { RebrandScreen } from './RebrandScreen';
 import { nextFanThreshold, requestTier } from '../sim/show';
 import { formatClock } from './format';
 import { activePanel, consoleOpen, feedEntries, gameVersion } from './signals';
+import { Standings } from './RivalPanel';
 
 /** The show, as the player sees it (docs/PRD.md sections 5.11 and 5.16). */
 
@@ -142,6 +143,8 @@ export function FeedBody({ game }: { game: Game }) {
           ) : (
             <p class="dim">No extra rule on this floor. The audience votes one in at every intermission.</p>
           )}
+          <h3>THE SEASON</h3>
+          <Standings game={game} />
           <h3>HOW IT WORKS</h3>
           <p class="dim small">
             Fights, kills, close calls, boxes and achievements bring viewers. Doing the same thing over and over, standing about and
@@ -245,6 +248,14 @@ export function IntermissionScreen({ game }: { game: Game }) {
           </div>
         )}
         {im.taken && <div class="info-bad">The Fine Print: the shop came to collect, and took your {im.taken}.</div>}
+
+        <h3>THE SEASON SO FAR</h3>
+        {(im.rivalNews ?? []).map((line) => (
+          <div key={line} class="feed-line feed-rival">
+            {line}
+          </div>
+        ))}
+        <Standings game={game} />
 
         <h3>THE AUDIENCE VOTE: ONE RULE FOR FLOOR {im.fromDepth + 1}</h3>
         <div class="im-cards">
