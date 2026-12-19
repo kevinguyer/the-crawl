@@ -12,6 +12,7 @@ import { IntermissionScreen } from '../ui/ShowPanels';
 import { tipQueue, tipSide } from '../ui/tips';
 import { aiming, bannerEdge, banners, hoverTile, lookCursor, paused, screen, worldStopped } from '../ui/signals';
 import { BossTitleCard, TitleScreen } from '../ui/TitleScreen';
+import { Splash } from '../ui/Splash';
 import type { DevContext } from './devCommands';
 import { startLoop } from './loop';
 
@@ -93,7 +94,7 @@ export function App({ game, devEnabled }: { game: Game; devEnabled: boolean }) {
       game,
       // Nothing to draw under the title screen or the pause menu: both cover the map.
       () => {
-        if (screen.peek() === 'title' || paused.peek()) return false;
+        if (screen.peek() !== 'game' || paused.peek()) return false;
         const drew = renderer.draw(game.state, hoverTile.peek(), aiming.peek(), version);
         // The tip card keeps to the half of the map the crawler is not in.
         if (drew && tipQueue.peek().length > 0) {
@@ -116,7 +117,7 @@ export function App({ game, devEnabled }: { game: Game; devEnabled: boolean }) {
         return drew;
       },
       // Nor does anything move while a panel is open or an ad break is on, though the map is still drawn then.
-      () => screen.peek() === 'title' || worldStopped.peek() !== null,
+      () => screen.peek() !== 'game' || worldStopped.peek() !== null,
     );
     // Whatever was being aimed stops making sense once the run or the floor changes.
     const stopAimReset = game.events.onAny((e) => {
@@ -171,6 +172,7 @@ export function App({ game, devEnabled }: { game: Game; devEnabled: boolean }) {
       <PanelModal game={game} devEnabled={devEnabled} />
       <PauseMenu game={game} />
       <TitleScreen />
+      <Splash />
     </div>
   );
 }

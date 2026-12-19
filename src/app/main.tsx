@@ -12,7 +12,7 @@ import { attachLog, pushLog } from '../ui/log';
 import { parseSettings, settings } from '../ui/settings';
 import { attachTips } from '../ui/tips';
 import { attachVoice } from '../ui/voice';
-import { activePanel, appActions, freshUnlocks, gameVersion, profile, runEnd, screen } from '../ui/signals';
+import { activePanel, appActions, freshUnlocks, gameVersion, profile, runEnd, screen, splashNext } from '../ui/signals';
 import { unlockLabel } from '../ui/TitleScreen';
 import { App } from './App';
 import { kvDelete, kvGet, kvSet } from './storage';
@@ -173,7 +173,13 @@ async function start(): Promise<void> {
   } else if (askedSeed) {
     game.announce();
   } else {
-    screen.value = 'title';
+    // Somebody arriving cold gets the front door. `?title` goes straight past it.
+    screen.value = params.has('title') ? 'title' : 'splash';
+  }
+  // `?splash` shows the front door whatever else is going on, and PLAY NOW then carries on from there.
+  if (params.has('splash') && screen.peek() !== 'splash') {
+    splashNext.value = screen.peek() === 'title' ? 'title' : 'game';
+    screen.value = 'splash';
   }
 }
 

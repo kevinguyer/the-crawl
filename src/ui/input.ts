@@ -150,7 +150,7 @@ export function attachInput(game: Game, opts: { devEnabled: boolean }): () => vo
     }
     if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
     // The title screen has its own keys.
-    if (screen.value === 'title') return;
+    if (screen.value !== 'game') return;
 
     if (e.code === 'Escape') {
       const live = game.state.mode === 'explore' || game.state.mode === 'combat' || game.state.mode === 'intermission';

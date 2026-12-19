@@ -111,7 +111,10 @@ export const viewerTick = signal<ViewerTick | null>(null);
 export const profile = signal<Profile>(emptyProfile());
 
 /** The title screen sits over everything else, and the game waits while it is up. */
-export const screen = signal<'title' | 'game'>('game');
+/** 'splash' is the front door, shown on arriving with no run to pick up; PLAY NOW goes on to the title. */
+export const screen = signal<'splash' | 'title' | 'game'>('game');
+/** Where PLAY NOW leads: the title screen, or straight back into a run that was picked up. */
+export const splashNext = signal<'title' | 'game'>('title');
 
 /** How the run that has just ended came out, for the death screen and the title screen. */
 export interface RunEnd {
